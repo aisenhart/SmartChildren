@@ -1,6 +1,6 @@
 import { useState } from "react";
 import LoginForm from "../components/LoginForm";
-import styles from "./Login.module.css";
+import styles from "./LoginPage.module.css";
 
 export default function LoginPage({ logIn }) {
   const [username, setUsername] = useState("");

@@ -1,4 +1,4 @@
-import styles from "./Home.module.css";
+import styles from "./AdminHomePage.module.css";
 
 export default function HomePage() {
   return (

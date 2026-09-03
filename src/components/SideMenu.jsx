@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import styles from "./Navigation.module.css";
+import styles from "./SideMenu.module.css";
 
 export default function Navigation({ logOut }) {
   function links() {
