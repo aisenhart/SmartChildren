@@ -1,0 +1,48 @@
+.sideNav {
+  display: flex;
+  flex-direction: column;
+  color: #f8f4ee;
+  background: #393331;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  padding: 28px 20px;
+}
+
+.sideNav p {
+  margin-top: 6px;
+  color: #c7beb7;
+  font-size: 0.85rem;
+}
+
+.nav {
+  display: grid;
+  gap: 8px;
+  margin-top: 36px;
+}
+
+.navLink {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 12px;
+  color: #ddd5ce;
+  text-align: left;
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+}
+
+.navLink:hover,
+.navLinkActive {
+  color: #ffffff;
+  background: #544b47;
+}
+
+.signOut {
+  margin-top: auto;
+  color: #ddd5ce;
+  background: transparent;
+  border-color: #665d58;
+}
