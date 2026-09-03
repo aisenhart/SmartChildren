@@ -1,0 +1,52 @@
+.loginBox {
+  display: grid;
+  gap: 18px;
+  width: min(400px, 100%);
+  padding: 32px;
+  background: #ffffff;
+  border: 1px solid #ddd5ca;
+  border-radius: 12px;
+}
+
+.loginBox label {
+  display: grid;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.loginTitle {
+  font-size: 1.5rem;
+  text-align: center;
+}
+
+.loginSubtitle {
+  font-size: 1rem;
+  font-weight: 400;
+  color: #77726e;
+  text-align: center;
+}
+
+.demoLogin {
+  padding: 10px 12px;
+  color: #655e58;
+  background: #f4f0e9;
+  border-radius: 6px;
+}
+
+.errorMessage {
+  padding: 12px;
+  color: #8e2c22;
+  background: #fff0ed;
+  border: 1px solid #e0a39a;
+  border-radius: 8px;
+}
+
+.primaryButton {
+  color: #ffffff;
+  background: #b75340;
+  border-color: #b75340;
+}
+
+.primaryButton:hover {
+  background: #974332;
+}
