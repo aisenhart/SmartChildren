@@ -16,7 +16,7 @@ export default function AdminPortal({ logOut }) {
       <main>
         {storageError && <p role="alert">{storageError}</p>}
         <Routes>
-          <Route index element={<AdminHomePage />} />
+          <Route index element={<AdminHomePage users={users} />} />
 
           <Route path="users" element={<UsersPage users={users} />} />
           <Route path="users/:firstName/:lastName" element={<UserProfilePage users={users} />} />

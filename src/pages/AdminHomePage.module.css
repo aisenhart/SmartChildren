@@ -9,10 +9,59 @@
   font-size: clamp(2rem, 5vw, 3rem);
 }
 
-.welcomeCard {
-  max-width: 650px;
+.intro {
+  margin-bottom: 32px;
+  color: #655e58;
+}
+
+
+.panel {
+  margin-bottom: 24px;
   padding: 28px;
   background: #ffffff;
   border: 1px solid #d8d0c6;
   border-radius: 10px;
+}
+
+.panel h2 {
+  margin-bottom: 12px;
+}
+
+.counts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  margin: 24px 0;
+  padding: 20px 0;
+  border-top: 1px solid #d8d0c6;
+  border-bottom: 1px solid #d8d0c6;
+}
+
+.counts dt {
+  color: #655e58;
+}
+
+.counts dd {
+  margin: 8px 0 0;
+  font-size: 2rem;
+  font-weight: bold;
+}
+
+.buttonLink {
+  display: inline-block;
+  padding: 12px 20px;
+  color: white;
+  background: #b75340;
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.buttonLink:hover {
+  background: #974332;
+}
+
+.pending {
+  margin-bottom: 0;
+  color: #655e58;
+  font-style: italic;
 }
