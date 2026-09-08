@@ -1,6 +1,6 @@
 import styles from "./AdminHomePage.module.css";
 
-export default function HomePage() {
+export default function AdminHomePage() {
   return (
     <div className={styles.page}>
       <h1>Welcome, Administrator</h1>
