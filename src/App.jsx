@@ -1,26 +1,7 @@
 import { useState } from "react";
 import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
-import Navigation from "./components/SideMenu";
-import HomePage from "./pages/AdminHomePage";
+import AdminPortal from "./layouts/AdminPortal";
 import LoginPage from "./pages/LoginPage";
-import RequestsPage from "./pages/RequestsPage";
-
-// Main application and routes
-
-function AdminPortal({ logOut }) {
-  return (
-    <div className="app-layout">
-      <Navigation logOut={logOut} />
-
-      <main>
-        <Routes>
-          <Route index element={<HomePage />} />
-          <Route path="requests" element={<RequestsPage />} />
-        </Routes>
-      </main>
-    </div>
-  );
-}
 
 function App() {
   const navigate = useNavigate();

@@ -1,0 +1,58 @@
+/* Shared styles for the directory, profile, and edit pages. */
+.page {
+  max-width: 1150px;
+  margin: 0 auto;
+  padding: 48px;
+}
+
+.page h1 { margin-top: 24px; }
+.page a { color: #974332; }
+
+.panel {
+  margin-top: 24px;
+  padding: 24px;
+  background: white;
+  border: 1px solid #d8d0c6;
+  border-radius: 10px;
+  overflow-x: auto;
+}
+
+.page label {
+  display: grid;
+  gap: 8px;
+  font-weight: bold;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.table th, .table td {
+  padding: 16px 12px;
+  border-bottom: 1px solid #d8d0c6;
+}
+
+.table th { background: #f4f0e9; }
+
+.details {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 20px;
+}
+
+.details dt { font-weight: bold; }
+.details dd { margin: 0; overflow-wrap: anywhere; }
+
+.form {
+  display: grid;
+  gap: 20px;
+  max-width: 600px;
+}
+
+.actions { display: flex; align-items: center; gap: 20px; }
+.saveButton { color: white; background: #b75340; border-color: #b75340; }
+.saveButton:hover { background: #974332; }
+.error { padding: 12px; color: #8e2c22; background: #fff0ed; }
+.success { padding: 12px; color: #315e45; background: #edf8f1; }

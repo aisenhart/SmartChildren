@@ -1,7 +1,7 @@
 import { NavLink } from "react-router-dom";
 import styles from "./SideMenu.module.css";
 
-export default function Navigation({ logOut }) {
+export default function SideMenu({ logOut }) {
   function links() {
     return (
       <>
@@ -20,9 +20,12 @@ export default function Navigation({ logOut }) {
           Requests
         </NavLink>
 
-        <button className={styles.navLink} type="button">
+        <NavLink
+          className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ""}`}
+          to="/admin/users"
+        >
           Users
-        </button>
+        </NavLink>
       </>
     );
   }
