@@ -1,18 +1,13 @@
-.page {
-  width: min(1000px, 100%);
-  margin: 0 auto;
-  padding: 56px 48px;
+@import url('https://fonts.googleapis.com/css2?family=Homemade+Apple&display=swap');
+
+.brand {
+  font-family: "Homemade Apple", cursive;
+  font-style: italic;
+  font-size: 2rem;
+  margin-left: 15px;
 }
 
 .page h1 {
   margin-bottom: 8px;
   font-size: clamp(2rem, 5vw, 3rem);
-}
-
-.welcomeCard {
-  max-width: 650px;
-  padding: 28px;
-  background: #ffffff;
-  border: 1px solid #d8d0c6;
-  border-radius: 10px;
 }

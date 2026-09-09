@@ -13,9 +13,12 @@ export default function Navigation({ logOut }) {
           Home
         </NavLink>
 
-        <button className={styles.navLink} type="button">
+        <NavLink
+          className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ""}`}
+          to="/admin/requests"
+        >
           Requests
-        </button>
+        </NavLink>
 
         <button className={styles.navLink} type="button">
           Users

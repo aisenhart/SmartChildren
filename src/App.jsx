@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import Navigation from "./components/SideMenu";
 import HomePage from "./pages/AdminHomePage";
 import LoginPage from "./pages/LoginPage";
+import RequestsPage from "./pages/RequestsPage";
 
 // Main application and routes
 
@@ -14,9 +15,7 @@ function AdminPortal({ logOut }) {
       <main>
         <Routes>
           <Route index element={<HomePage />} />
-
-          {/* Add Routes for Requests and Users */}
-          <Route path="*" element={<Navigate to="/admin" replace />} />
+          <Route path="requests" element={<RequestsPage />} />
         </Routes>
       </main>
     </div>

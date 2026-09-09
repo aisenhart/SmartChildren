@@ -1,0 +1,18 @@
+
+.card {
+  max-width: 650px;
+  width: 300px;
+  padding: 28px;
+  background: #ffffff;
+  border: 1px solid #d8d0c6;
+  border-radius: 10px;
+  margin-left: 20px;
+}
+
+.cardTitle {
+    font-family:Arial, Helvetica, sans-serif;
+}
+
+.cardText {
+    font-family:Arial;
+}

@@ -1,0 +1,74 @@
+{
+  "add_requests": [
+    {
+      "request_id": "REQ-ADD-1001",
+      "submitted_at": "2026-09-05T09:14:22Z",
+      "requested_role": "Caretaker",
+      "first_name": "Eleanor",
+      "last_name": "Vance",
+      "email": "e.vance@example.com",
+      "phone_number": "(555) 234-5678",
+      "mailing_address": {
+        "street": "742 Evergreen Terrace",
+        "city": "Springfield",
+        "state": "IL",
+        "zip_code": "62704"
+      },
+      "validation_status": "Pending",
+      "is_primary_caretaker_applicant": true,
+      "associated_child_name": "Leo Vance"
+    },
+    {
+      "request_id": "REQ-ADD-1002",
+      "submitted_at": "2026-09-06T11:30:00Z",
+      "requested_role": "Staff",
+      "first_name": "Marcus",
+      "last_name": "Brody",
+      "email": "m.brody@example.com",
+      "phone_number": "(555) 876-5432",
+      "mailing_address": {
+        "street": "123 University Ave",
+        "city": "Austin",
+        "state": "TX",
+        "zip_code": "78712"
+      },
+      "validation_status": "Pending",
+      "is_primary_caretaker_applicant": false,
+      "associated_child_name": null
+    }
+  ],
+  "remove_requests": [
+    {
+      "request_id": "REQ-REM-2001",
+      "submitted_at": "2026-09-04T14:45:10Z",
+      "user_id": "USR-8832",
+      "username": "j_smith_92",
+      "first_name": "John",
+      "last_name": "Smith",
+      "email": "jsmith@example.com",
+      "phone_number": "(555) 345-6789",
+      "role": "Caretaker",
+      "reason_for_removal": "Parent requested account deactivation",
+      "is_primary_caretaker": true,
+      "associated_children_count": 1,
+      "can_be_removed": false,
+      "blocking_reason": "User is primary caretaker for an active child (Maya Smith). Remove or reassign child first."
+    },
+    {
+      "request_id": "REQ-REM-2002",
+      "submitted_at": "2026-09-06T08:12:05Z",
+      "user_id": "USR-4119",
+      "username": "clara_o",
+      "first_name": "Clara",
+      "last_name": "Oswald",
+      "email": "coswald@example.com",
+      "phone_number": "(555) 901-2345",
+      "role": "Caretaker",
+      "reason_for_removal": "Authorized pickup guardian no longer required",
+      "is_primary_caretaker": false,
+      "associated_children_count": 0,
+      "can_be_removed": true,
+      "blocking_reason": null
+    }
+  ]
+}
