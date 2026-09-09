@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import NewRequestAlert from "../components/NewRequestAlert";
 import styles from "./AdminHomePage.module.css";
 
 export default function AdminHomePage({ users }) {
@@ -45,11 +44,10 @@ export default function AdminHomePage({ users }) {
         <h2 id="requests-heading">Account requests</h2>
         <p>Review requests to add or remove user accounts.</p>
 
-        {/* Replace this with a Requests link */}
+        <Link className={styles.buttonLink} to="/admin/requests">
+          Review requests
+        </Link>
       </section>
     </div>
-    <section><NewRequestAlert /></section>
-    
-</div>
   );
 }

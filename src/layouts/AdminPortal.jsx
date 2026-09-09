@@ -5,6 +5,7 @@ import UsersPage from "../pages/users/UsersPage";
 import UserProfilePage from "../pages/users/UserProfilePage";
 import EditUserPage from "../pages/users/EditUserPage";
 import useUsers from "../hooks/useUsers";
+import RequestsPage from "../pages/RequestsPage";
 
 export default function AdminPortal({ logOut }) {
   const { users, updateUser, storageError } = useUsers();
@@ -22,7 +23,7 @@ export default function AdminPortal({ logOut }) {
           <Route path="users/:firstName/:lastName" element={<UserProfilePage users={users} />} />
           <Route path="users/:firstName/:lastName/edit" element={<EditUserPage users={users} updateUser={updateUser} />} />
 
-          {/* Add the Requests route here when it is ready. */}
+          <Route path="requests" element={<RequestsPage />} />
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Routes>
       </main>
