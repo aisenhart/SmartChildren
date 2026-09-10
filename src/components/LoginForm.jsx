@@ -7,6 +7,7 @@ export default function LoginForm({
   onUsernameChange,
   onPasswordChange,
   onSubmit,
+  autoFocus = false,
 }) {
   return (
     <form className={styles.loginBox} onSubmit={onSubmit}>
@@ -14,11 +15,13 @@ export default function LoginForm({
       <h3 className={styles.loginSubtitle}>Sign in to access the administrator workspace</h3>
       <p className={styles.demoLogin}>Demo login: admin / admin123</p>
 
-      {message && <p className={styles.errorMessage}>{message}</p>}
+      {message && <p className={styles.errorMessage} role="alert">{message}</p>}
 
       <label>
         Username
         <input
+          autoComplete="username"
+          name="username"
           onChange={(event) => onUsernameChange(event.target.value)}
           value={username}
         />
@@ -27,6 +30,9 @@ export default function LoginForm({
       <label>
         Password
         <input
+          autoComplete="current-password"
+          autoFocus={autoFocus}
+          name="password"
           onChange={(event) => onPasswordChange(event.target.value)}
           type="password"
           value={password}
