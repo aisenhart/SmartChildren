@@ -9,6 +9,20 @@ function App() {
     return sessionStorage.getItem("smart-children-login") === "true";
   });
 
+  // Persist admin password state
+  const [adminPassword, setAdminPassword] = useState(() => {
+    return localStorage.getItem("adminPassword") || "admin123";
+  });
+
+  function handlePasswordChange(currentInput, newPassword) {
+    if (currentInput !== adminPassword) {
+      return false;
+    }
+    localStorage.setItem("adminPassword", newPassword);
+    setAdminPassword(newPassword);
+    return true;
+  }
+
   function logIn() {
     sessionStorage.setItem("smart-children-login", "true");
     setLoggedIn(true);
@@ -30,12 +44,12 @@ function App() {
 
       <Route
         path="/login"
-        element={loggedIn ? <Navigate to="/admin" replace /> : <LoginPage logIn={logIn} />}
+        element={loggedIn ? <Navigate to="/admin" replace /> : <LoginPage logIn={logIn} adminPassword={adminPassword} />}
       />
 
       <Route
         path="/admin/*"
-        element={loggedIn ? <AdminPortal logOut={logOut} /> : <Navigate to="/login" replace />}
+        element={loggedIn ? <AdminPortal logOut={logOut} onChangePassword={handlePasswordChange} /> : <Navigate to="/login" replace />}
       />
 
       <Route

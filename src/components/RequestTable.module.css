@@ -247,6 +247,14 @@
   border-radius: 4px;
 }
 
+.bgAdd {
+  color: #3462c4;
+}
+
+.bgRemove {
+  color: #a22209;
+}
+
 .paginationContainer {
   display: flex;
   align-items: center;
