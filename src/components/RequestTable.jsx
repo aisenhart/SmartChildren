@@ -6,9 +6,19 @@ export default function RequestTable({
   requests = [],
   updateRequestStatus,
   onApprove,
+  pagesize = 5,
 }) {
+  const [currentPage, setCurrentPage] = useState(1);
   const [pendingAction, setPendingAction] = useState(null);
   const [expandedRows, setExpandedRows] = useState(new Set());
+
+  const totalItems = requests.length;
+  const totalPages = Math.ceil(totalItems / pagesize) || 1;
+  const safeCurrentPage = Math.min(Math.max(currentPage, 1), totalPages);
+
+  const startIndex = (safeCurrentPage - 1) * pagesize;
+  const endIndex = Math.min(startIndex + pagesize, totalItems);
+  const paginatedRequests = requests.slice(startIndex, endIndex);
 
   function toggleRow(requestId) {
     setExpandedRows((current) => {
@@ -76,7 +86,7 @@ export default function RequestTable({
         </thead>
 
         <tbody>
-          {requests.map((request) => {
+          {paginatedRequests.map((request) => {
             const isExpanded = expandedRows.has(request.requestId);
 
             return (
@@ -189,6 +199,46 @@ export default function RequestTable({
         </tbody>
       </table>
 
+      {totalItems > 0 && (
+        <div className={styles.paginationContainer}>
+          <div className={styles.pagination}>            
+            
+            <span className={styles.itemsSummary}>
+              Showing <strong>{startIndex + 1}</strong>–
+              <strong>{endIndex}</strong> of <strong>{totalItems}</strong>
+            </span>
+
+            <button
+              type="button"
+              className={styles.iconButton}
+              onClick={() => setCurrentPage((prev) => prev - 1)}
+              disabled={safeCurrentPage === 1}
+              aria-label="Previous page">
+              <span class="material-symbols-outlined">
+                chevron_left
+              </span>
+            </button>
+
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+              <span className={styles.pageNumber}>
+                Page {page}
+              </span>
+            ))}
+
+            <button
+              type="button"
+              class={styles.iconButton}
+              onClick={() => setCurrentPage((prev) => prev + 1)}
+              disabled={safeCurrentPage === totalPages}
+              aria-label="Next page">
+              <span class="material-symbols-outlined">
+                chevron_right
+              </span>
+            </button>
+          </div>
+        </div>
+      )} 
+
       {activeRequest &&
         activeAction &&
         createPortal(
@@ -226,8 +276,7 @@ export default function RequestTable({
                   type="button"
                   onClick={handleCancel}
                   className={styles.cancelButton}
-                >
-                  Cancel
+                >Cancel
                 </button>
 
                 <button
@@ -238,8 +287,7 @@ export default function RequestTable({
                       ? styles.confirmApproveButton
                       : styles.confirmRejectButton
                   }
-                >
-                  Yes, {activeAction}
+                >Yes, {activeAction}
                 </button>
               </div>
             </div>

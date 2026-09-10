@@ -6,6 +6,7 @@ export default function RequestsPage({ requests, updateRequestStatus, onApprove 
     <div className="page">
         <section>
             <h1 className={styles.pageTitle}>Requests</h1>
+            <p className={styles.description}>Review, approve or reject user account requests.</p>
         </section>
 
         <div>

@@ -41,17 +41,7 @@
   background-color: #f8fafc;
 }
 
-/* Links & Buttons */
-.profileLink {
-  color: #2563eb;
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.profileLink:hover {
-  text-decoration: underline;
-}
-
+/* Buttons */
 .actionGroup {
   display: flex;
   align-items: center;
@@ -115,7 +105,7 @@
   color: #b45309;
 }
 
-/* Modal Enhancements */
+/* Modal pop-up */
 .modalOverlay {
   position: fixed;
   inset: 0;
@@ -232,4 +222,42 @@
 
 .modalTitle {
   font-family: Homemade Apple, cursive;
+}
+
+.iconButton {
+  background: transparent;
+  border: none;
+  padding: 4px;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+}
+
+.iconButton:hover {
+  opacity: 0.8;
+}
+
+.iconButton:focus-visible {
+  outline: 2px solid #2563eb;
+  border-radius: 4px;
+}
+
+.paginationContainer {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 5px 10px;
+  border-top: 1px solid #dacfbf;
+}
+
+.pagination {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
