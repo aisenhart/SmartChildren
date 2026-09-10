@@ -13,9 +13,12 @@ export default function SideMenu({ logOut }) {
           Home
         </NavLink>
 
-        <button className={styles.navLink} type="button">
+        <NavLink
+          className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ""}`}
+          to="/admin/requests"
+        >
           Requests
-        </button>
+        </NavLink>
 
         <NavLink
           className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ""}`}
@@ -30,7 +33,14 @@ export default function SideMenu({ logOut }) {
   return (
     <aside className={styles.sideNav}>
       <div>
-        <strong className="brand">Smart Children</strong>
+        <div className={styles.brandMark}>
+          <img
+            src="/handprint-image.png"
+            alt="Smart Children logo"
+            className={styles["logo-image"]}
+          />
+        </div>
+        <strong className={styles.brand}>Smart Children</strong>
         <p>Administrator Portal</p>
       </div>
 

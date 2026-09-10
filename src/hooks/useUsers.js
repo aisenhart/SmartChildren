@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { sampleUsers } from "../data/sampleUsers";
+import { generateUserCredentials } from "../helpers/generateCredentials";
 
 export default function useUsers() {
   // Load saved users when the administrator opens the app
@@ -47,5 +48,53 @@ export default function useUsers() {
     }
   }
 
-  return { users, updateUser, storageError };
+  // Add a new user
+  function addUser(request) {
+    const { username } = generateUserCredentials(
+      request.firstName,
+      request.lastName
+    );
+
+    const newUser = {
+      id: request.requestId,
+      username,
+      firstName: request.firstName,
+      lastName: request.lastName,
+      email: request.email,
+      phone: request.phone,
+      address: request.mailingAddress,
+      role: request.requestedRole,
+      isArchived: false,
+      createdAt: new Date().toISOString(),
+    };
+
+    const updatedUsers = [...users, newUser];
+    setUsers(updatedUsers);
+
+    try {
+      localStorage.setItem("smart-children-users-v1", JSON.stringify(updatedUsers));
+      setStorageError("");
+    } catch {
+      setStorageError("Browser storage is unavailable.");
+    }
+  }
+
+  // Remove matching user by first and last name
+  function removeUser(firstName, lastName) {
+    // Find target user
+    const targetUser = users.find(
+      (user) => user.firstName === firstName && user.lastName === lastName
+    );
+
+    // Check if user is a Primary Caretaker before removing
+    if (targetUser && targetUser.isPrimaryCaretaker) {
+      throw new Error (
+        "Cannot remove a primary caretaker. Please remove the child associated with this caretaker first."
+      );
+    }
+    // Soft delete
+    updateUser(firstName, lastName, { isArchived: true });
+  }
+
+  return { users, updateUser, storageError, addUser, removeUser };
 }
