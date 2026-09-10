@@ -1,7 +1,7 @@
 import { NavLink } from "react-router-dom";
 import styles from "./SideMenu.module.css";
 
-export default function SideMenu({ logOut }) {
+export default function SideMenu({ logOut, onOpenPasswordModal }) {
   function links() {
     return (
       <>
@@ -46,6 +46,9 @@ export default function SideMenu({ logOut }) {
 
       <nav className={styles.nav}>{links()}</nav>
 
+      <button className={styles.password} onClick={onOpenPasswordModal}  type="button">
+        Change Password
+      </button>
       <button className={styles.signOut} onClick={logOut} type="button">
         Sign out
       </button>

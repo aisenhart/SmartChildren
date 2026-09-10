@@ -1,4 +1,5 @@
 import styles from "./LoginForm.module.css";
+import { useState } from "react";
 
 export default function LoginForm({
   username,
@@ -8,6 +9,29 @@ export default function LoginForm({
   onPasswordChange,
   onSubmit,
 }) {
+
+  const [touched, setTouched] = useState({});
+  const [errors, setErrors] = useState({});
+
+  function validateField(fieldName, value) {
+    let errorMsg = "";
+
+    if (fieldName === "username" && !value.trim()) {
+      errorMsg = "Username is required.";
+    }
+
+    if (fieldName === "password" && !value) {
+      errorMsg = "Password is required.";
+    }
+
+    setErrors((prev) => ({ ...prev, [fieldName]: errorMsg }));
+  }
+
+  function handleBlur(fieldName, value) {
+    setTouched((prev) => ({ ...prev, [fieldName]: true }));
+    validateField(fieldName, value);
+  }
+
   return (
     <form className={styles.loginBox} onSubmit={onSubmit}>
       <h2 className={styles.loginTitle}>Welcome Back</h2>
@@ -16,22 +40,40 @@ export default function LoginForm({
 
       {message && <p className={styles.errorMessage}>{message}</p>}
 
-      <label>
-        Username
+      <div className={styles.fieldGroup}>
+        <label htmlFor="username">Username</label>
         <input
-          onChange={(event) => onUsernameChange(event.target.value)}
+          id="username"
+          onChange={(event) => {
+            onUsernameChange(event.target.value);
+            if (touched.username) validateField("username", event.target.value);
+          }}
+          onBlur={(event) => handleBlur("username", event.target.value)}
           value={username}
+          className={touched.username && errors.username ? styles.inputError : ""}
         />
-      </label>
+        {touched.username && errors.username && (
+          <span className={styles.fieldError}>{errors.username}</span>
+        )}
+      </div>
 
-      <label>
-        Password
+      <div className={styles.fieldGroup}>
+        <label htmlFor="password">Password</label>
         <input
-          onChange={(event) => onPasswordChange(event.target.value)}
+          id="password"
           type="password"
+          onChange={(event) => {
+            onPasswordChange(event.target.value);
+            if (touched.password) validateField("password", event.target.value);
+          }}
+          onBlur={(event) => handleBlur("password", event.target.value)}
           value={password}
+          className={touched.password && errors.password ? styles.inputError : ""}
         />
-      </label>
+        {touched.password && errors.password && (
+          <span className={styles.fieldError}>{errors.password}</span>
+        )}
+      </div>
 
       <button className={styles.primaryButton} type="submit">Sign in</button>
     </form>
