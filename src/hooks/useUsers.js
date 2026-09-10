@@ -93,13 +93,17 @@ export default function useUsers() {
 
   // Remove matching user by first and last name
   function removeUser(firstName, lastName) {
-    // Find target user
-    const targetUser = users.find(
+    // Check every account that the name-based update would affect.
+    const matchingUsers = users.filter(
       (user) => user.firstName === firstName && user.lastName === lastName
     );
 
+    if (matchingUsers.some((user) => user.role === "Administrator")) {
+      throw new Error("Administrator accounts cannot be removed.");
+    }
+
     // Check if user is a Primary Caretaker before removing
-    if (targetUser && targetUser.isPrimaryCaretaker) {
+    if (matchingUsers.some((user) => user.isPrimaryCaretaker)) {
       throw new Error (
         "Cannot remove a primary caretaker. Please remove the child associated with this caretaker first."
       );

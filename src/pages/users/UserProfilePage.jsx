@@ -20,6 +20,11 @@ export default function UserProfilePage({ users, removeUser }) {
   }
 
   const fullName = `${user.firstName} ${user.lastName}`.trim() || "Administrator";
+  const removalNote = user.role === "Administrator"
+    ? "Administrator accounts cannot be removed."
+    : user.isPrimaryCaretaker
+      ? "This user is a primary caretaker. Remove their associated child before removing this account."
+      : "";
 
   function handleRemove() {
     if (!window.confirm(`Remove ${fullName}? This will archive their account and remove them from the user directory.`)) {
@@ -61,15 +66,15 @@ export default function UserProfilePage({ users, removeUser }) {
             type="button"
             className={styles.removeButton}
             onClick={handleRemove}
-            disabled={user.isPrimaryCaretaker}
-            aria-describedby={user.isPrimaryCaretaker ? "removal-note" : undefined}
+            disabled={Boolean(removalNote)}
+            aria-describedby={removalNote ? "removal-note" : undefined}
           >
             Remove user
           </button>
         </div>
-        {user.isPrimaryCaretaker && (
+        {removalNote && (
           <p id="removal-note" className={styles.removalNote}>
-            This user is a primary caretaker. Remove their associated child before removing this account.
+            {removalNote}
           </p>
         )}
       </section>
