@@ -2,8 +2,9 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import styles from "./Users.module.css";
 
-export default function UsersPage({ users }) {
+export default function UsersPage({ users, pagesize=5 }) {
   const [search, setSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
 
   // Make searches ignore capital letters and extra space
   const query = search.trim().toLowerCase();
@@ -19,6 +20,14 @@ export default function UsersPage({ users }) {
 
     return matchesText || matchesPhone;
   });
+
+  const totalItems = filteredUsers.length;
+  const totalPages = Math.ceil(totalItems / pagesize) || 1;
+  const safeCurrentPage = Math.min(Math.max(currentPage, 1), totalPages);
+
+  const startIndex = (safeCurrentPage - 1) * pagesize;
+  const endIndex = Math.min(startIndex + pagesize, totalItems);
+  const paginatedUsers = filteredUsers.slice(startIndex, endIndex);
 
   return (
     <div className={styles.page}>
@@ -53,7 +62,7 @@ export default function UsersPage({ users }) {
               </tr>
             </thead>
             <tbody>
-              {filteredUsers.map((user) => (
+              {paginatedUsers.map((user) => (
                 <tr key={`${user.firstName} ${user.lastName}`}>
                   <td>{`${user.firstName} ${user.lastName}`.trim()}</td>
                   <td>{user.username}</td>
@@ -67,6 +76,46 @@ export default function UsersPage({ users }) {
               ))}
             </tbody>
           </table>
+
+            {totalItems > 0 && (
+              <div className={styles.paginationContainer}>
+                <div className={styles.pagination}>
+
+                  <span className={styles.itemsSummary}>
+                    Showing <strong>{startIndex + 1}</strong>–
+                    <strong>{endIndex}</strong> of <strong>{totalItems}</strong>
+                  </span>
+
+                  <button
+                    type="button"
+                    className={styles.iconButton}
+                    onClick={() => setCurrentPage((prev) => prev - 1)}
+                    disabled={safeCurrentPage === 1}
+                    aria-label="Previous page">
+                    <span class="material-symbols-outlined">
+                      chevron_left
+                    </span>
+                  </button>
+
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                    <span className={styles.pageNumber}>
+                      Page {page}
+                    </span>
+                  ))}
+
+                  <button
+                    type="button"
+                    class={styles.iconButton}
+                    onClick={() => setCurrentPage((prev) => prev + 1)}
+                    disabled={safeCurrentPage === totalPages}
+                    aria-label="Next page">
+                    <span class="material-symbols-outlined">
+                      chevron_right
+                    </span>
+                  </button>
+                </div>
+              </div>
+            )} 
         </div>
       )}
     </div>

@@ -3,6 +3,7 @@ import styles from "./AdminHomePage.module.css";
 
 export default function AdminHomePage({ users }) {
   // Count each role using the users in directory
+  const activeUsers = users.filter((user) => !user.isArchived);
   const staffCount = users.filter((user) => user.role === "Staff" && !user.isArchived).length;
   const caretakerCount = users.filter((user) => user.role === "Caretaker" && !user.isArchived).length;
   const adminCount = users.filter((user) => user.role === "Administrator" && !user.isArchived).length;
@@ -21,7 +22,7 @@ export default function AdminHomePage({ users }) {
           </div>
           <div className={styles.metricContent}>
             <span className={styles.metricLabel}>Total Users</span>
-            <span className={styles.metricValue}>{users.length}</span>
+            <span className={styles.metricValue}>{activeUsers.length}</span>
           </div>
         </div>
 
