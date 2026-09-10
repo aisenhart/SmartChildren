@@ -2,11 +2,10 @@
 
 .loginPage {
   display: grid;
-  grid-template-columns: 1fr 1.4fr;
+  grid-template-columns: 1fr 1fr;
   min-height: 100vh;
 }
 
-.loginIntro,
 .loginFormArea {
   display: grid;
   place-content: center;
@@ -18,6 +17,12 @@
   color: #ffffff;
   background: #1C3D4F;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 18vh 48px 48px 48px;
+  text-align: center;
 }
 
 .loginIntro::before {
@@ -41,11 +46,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  left: 30%;
-  bottom: 90%;
-  width: 80px;
-  height: 80px;
-  margin-bottom: 18px;
+  width: 150px;
+  height: 150px;
+  margin: 0 auto 20px auto;
   background: #f4f0e9;
   border: 2px solid rgba(255, 255, 255, 0.2);
   border-radius: 14px;
@@ -68,9 +71,9 @@
 .brand {
   font-family: "Homemade Apple", cursive;
   font-style: italic;
-  font-size: 1.5rem;
+  font-size: 2.8rem;
   position: absolute;
-  top: 40%;
+  top: 39%;
   left: 3%;
   width: 100%;
   text-align: center;
@@ -79,7 +82,6 @@
 .admin-header {
   margin: 0;
   font-family: sans-serif;
-  font-size: 1.25rem;
-  bottom: 90%;
-  left: 6%;
+  font-size: 1.6rem;
+  top: 14%;
 }

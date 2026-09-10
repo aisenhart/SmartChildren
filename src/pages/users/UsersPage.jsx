@@ -11,6 +11,8 @@ export default function UsersPage({ users }) {
   const phoneQuery = query.replace(/[\s()+.-]/g, "");
 
   const filteredUsers = users.filter((user) => {
+    if (user.isArchived) return false;
+    
     const text = `${user.firstName} ${user.lastName} ${user.username} ${user.email}`;
     const matchesText = text.toLowerCase().includes(query);
     const matchesPhone = phoneQuery !== "" && user.phone.includes(phoneQuery);
@@ -20,20 +22,20 @@ export default function UsersPage({ users }) {
 
   return (
     <div className={styles.page}>
-      <h1>Users</h1>
-      <p>Search, view, and edit user contact information.</p>
+      <h1 className={styles.brand}>Users</h1>
+      <p className={styles.description}>Search, view, and edit user contact information.</p>
 
       <label>
-        Search users
         <input
           type="search"
-          placeholder="Name, username, phone, or email"
+          className={styles.searchInput}
+          placeholder="Search by name, username, phone, or email"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
       </label>
 
-      <p role="status">{filteredUsers.length} users found</p>
+      <p className={styles.usersFound} role="status">{filteredUsers.length} users found</p>
 
       {filteredUsers.length === 0 ? (
         <p>No matching users. Try a different search.</p>

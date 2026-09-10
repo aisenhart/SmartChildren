@@ -5,10 +5,32 @@ import UsersPage from "../pages/users/UsersPage";
 import UserProfilePage from "../pages/users/UserProfilePage";
 import EditUserPage from "../pages/users/EditUserPage";
 import useUsers from "../hooks/useUsers";
-import RequestsPage from "../pages/RequestsPage";
+import useRequests from "../hooks/useRequests";
+import RequestsPage from "../pages/requests/RequestsPage";
 
 export default function AdminPortal({ logOut }) {
-  const { users, updateUser, storageError } = useUsers();
+  const { users, updateUser, storageError, addUser, removeUser } = useUsers();
+  const { requests, updateRequestStatus } = useRequests();
+
+   function handleApproveRequest(request) {
+    try {
+      if (request.type === "New") {
+        const credentials = addUser(request);
+        updateRequestStatus(request.requestId, "Approved");
+        alert(
+          `User ${request.firstName} ${request.lastName} has been added successfully.`
+        );
+      } else if (request.type === "Remove") {
+        if (request.isPrimaryCaretaker) {
+          throw new Error("Cannot remove a primary caretaker.");
+        }
+        removeUser(request.firstName, request.lastName);
+        alert(`User ${request.firstName} ${request.lastName} has been archived.`);
+      }
+    } catch (error) {
+      throw error;
+    }
+  }
 
   return (
     <div className="app-layout">
@@ -23,7 +45,7 @@ export default function AdminPortal({ logOut }) {
           <Route path="users/:firstName/:lastName" element={<UserProfilePage users={users} />} />
           <Route path="users/:firstName/:lastName/edit" element={<EditUserPage users={users} updateUser={updateUser} />} />
 
-          <Route path="requests" element={<RequestsPage />} />
+          <Route path="requests" element={<RequestsPage requests={requests} updateRequestStatus={updateRequestStatus} onApprove={handleApproveRequest} />} />
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Routes>
       </main>

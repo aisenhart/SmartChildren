@@ -3,9 +3,9 @@ import styles from "./AdminHomePage.module.css";
 
 export default function AdminHomePage({ users }) {
   // Count each role using the users in directory
-  const staffCount = users.filter((user) => user.role === "Staff").length;
-  const caretakerCount = users.filter((user) => user.role === "Caretaker").length;
-  const adminCount = users.filter((user) => user.role === "Administrator").length;
+  const staffCount = users.filter((user) => user.role === "Staff" && !user.isArchived).length;
+  const caretakerCount = users.filter((user) => user.role === "Caretaker" && !user.isArchived).length;
+  const adminCount = users.filter((user) => user.role === "Administrator" && !user.isArchived).length;
 
   return (
     <div>
@@ -14,40 +14,81 @@ export default function AdminHomePage({ users }) {
         Manage user accounts and review requests for Smart Children.
       </p>
 
-      <section className={styles.panel} aria-labelledby="users-heading">
-        <h2 id="users-heading">User overview</h2>
-        <p>View user profiles, search the directory, or update contact information.</p>
+      <section className={styles.metricsGrid} aria-label="User metrics summary">
+        <div className={styles.metricCard}>
+          <div className={`${styles.iconWrapper} ${styles.bgBlue}`}>
+            <span className="material-symbols-outlined">group</span>
+          </div>
+          <div className={styles.metricContent}>
+            <span className={styles.metricLabel}>Total Users</span>
+            <span className={styles.metricValue}>{users.length}</span>
+          </div>
+        </div>
 
-        <dl className={styles.counts}>
-          <div>
-            <dt>Total users</dt>
-            <dd>{users.length}</dd>
+        <div className={styles.metricCard}>
+          <div className={`${styles.iconWrapper} ${styles.bgPurple}`}>
+            <span className="material-symbols-outlined">shield_person</span>
           </div>
-          <div>
-            <dt>Administrators</dt>
-            <dd>{adminCount}</dd>
+          <div className={styles.metricContent}>
+            <span className={styles.metricLabel}>Administrators</span>
+            <span className={styles.metricValue}>{adminCount}</span>
           </div>
-          <div>
-            <dt>Staff</dt>
-            <dd>{staffCount}</dd>
-          </div>
-          <div>
-            <dt>Caretakers</dt>
-            <dd>{caretakerCount}</dd>
-          </div>
-        </dl>
+        </div>
 
-        <Link className={styles.buttonLink} to="/admin/users">Manage users</Link>
+        <div className={styles.metricCard}>
+          <div className={`${styles.iconWrapper} ${styles.bgAmber}`}>
+            <span className="material-symbols-outlined">badge</span>
+          </div>
+          <div className={styles.metricContent}>
+            <span className={styles.metricLabel}>Staff Members</span>
+            <span className={styles.metricValue}>{staffCount}</span>
+          </div>
+        </div>
+
+        <div className={styles.metricCard}>
+          <div className={`${styles.iconWrapper} ${styles.bgEmerald}`}>
+            <span className="material-symbols-outlined">family_restroom</span>
+          </div>
+          <div className={styles.metricContent}>
+            <span className={styles.metricLabel}>Caretakers</span>
+            <span className={styles.metricValue}>{caretakerCount}</span>
+          </div>
+        </div>
       </section>
 
-      <section className={styles.panel} aria-labelledby="requests-heading">
-        <h2 id="requests-heading">Account requests</h2>
-        <p>Review requests to add or remove user accounts.</p>
+      <div className={styles.modulesGrid}>
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}>
+            <span className="material-symbols-outlined">manage_accounts</span>
+            <h2>User Management</h2>
+          </div>
+          <p className={styles.panelDescription}>
+            View user profiles, search the directory, or update contact information.
+          </p>
+          <div className={styles.panelFooter}>
+            <Link className={styles.primaryButton} to="/admin/users">
+              Manage Users
+              <span className="material-symbols-outlined">arrow_forward</span>
+            </Link>
+          </div>
+        </section>
 
-        <Link className={styles.buttonLink} to="/admin/requests">
-          Review requests
-        </Link>
-      </section>
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}>
+            <span className="material-symbols-outlined">pending_actions</span>
+            <h2>Account Requests</h2>
+          </div>
+          <p className={styles.panelDescription}>
+            Review requests to add or remove user accounts.
+          </p>
+          <div className={styles.panelFooter}>
+            <Link className={styles.secondaryButton} to="/admin/requests">
+              Review Requests
+              <span className="material-symbols-outlined">arrow_forward</span>
+            </Link>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
