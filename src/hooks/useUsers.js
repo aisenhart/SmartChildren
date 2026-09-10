@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { sampleUsers } from "../data/sampleUsers";
 import { generateUserCredentials } from "../helpers/generateCredentials";
+import { validateUserContact } from "../helpers/userContact";
 
 export default function useUsers() {
   // Load saved users when the administrator opens the app
@@ -8,18 +9,19 @@ export default function useUsers() {
     try {
       const saved = JSON.parse(localStorage.getItem("smart-children-users-v1"));
       if (Array.isArray(saved)) {
-        // Use current sample names and the saved contact info 
-        return sampleUsers.map((user) => {
-          const savedUser = saved.find((item) => item.username === user.username);
-          if (savedUser) {
+        // Keep saved accounts and archive status, with current sample names.
+        return saved.map((savedUser) => {
+          const user = sampleUsers.find((item) => item.username === savedUser.username);
+          if (user) {
             return {
               ...user,
               email: savedUser.email,
               phone: savedUser.phone,
               address: savedUser.address,
+              isArchived: savedUser.isArchived ?? false,
             };
           }
-          return user;
+          return savedUser;
         });
       }
       return sampleUsers;
@@ -50,9 +52,19 @@ export default function useUsers() {
 
   // Add a new user
   function addUser(request) {
+    const { changes, errors } = validateUserContact({
+      email: request.email ?? "",
+      phone: request.phone ?? "",
+      address: request.mailingAddress ?? "",
+    }, request.requestedRole);
+    if (Object.keys(errors).length) {
+      throw new Error(Object.values(errors).join(" "));
+    }
+
     const { username } = generateUserCredentials(
       request.firstName,
-      request.lastName
+      request.lastName,
+      users
     );
 
     const newUser = {
@@ -60,9 +72,9 @@ export default function useUsers() {
       username,
       firstName: request.firstName,
       lastName: request.lastName,
-      email: request.email,
-      phone: request.phone,
-      address: request.mailingAddress,
+      email: changes.email,
+      phone: changes.phone ?? "",
+      address: changes.address ?? "",
       role: request.requestedRole,
       isArchived: false,
       createdAt: new Date().toISOString(),

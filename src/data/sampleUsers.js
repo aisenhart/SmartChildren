@@ -13,7 +13,7 @@ export const sampleUsers = [
   },
 
   {
-    username: "amorgan00",
+    username: "amorgan23",
     role: "Staff",
     isPrimaryCaretaker: false,
     firstName: "Avery",
@@ -25,7 +25,7 @@ export const sampleUsers = [
   },
 
   {
-    username: "jrivera00",
+    username: "jrivera44",
     role: "Caretaker",
     isPrimaryCaretaker: true,
     firstName: "Jordan",

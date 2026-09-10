@@ -11,7 +11,6 @@
   color: #655e58;
 }
 
-.page h1 { margin-top: 10px 0px 2px; }
 .page a { color: #974332; }
 
 .panel {
@@ -58,18 +57,87 @@
 
 .details {
   display: grid;
-  grid-template-columns: 140px 1fr;
-  gap: 20px;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 18px 24px;
+  margin: 0;
+  line-height: 1.5;
 }
 
-.details dt { font-weight: bold; }
+.details dt { font-weight: 600; color: #655e58; }
 .details dd { margin: 0; overflow-wrap: anywhere; }
+
+.profilePage {
+  max-width: 960px;
+  margin: 0;
+  padding: 28px 32px;
+}
+
+.profilePage h1 {
+  margin: 20px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.profilePanel {
+  margin: 24px 0 0;
+  padding: 24px;
+  border-color: #ded6cc;
+}
+
+.profilePanel h2 {
+  margin-bottom: 24px;
+  font-size: 1.125rem;
+}
+
+.profileActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #e9e2d9;
+}
+
+.editLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid #cfc7bd;
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.editLink:hover { background: #f7f3ee; }
+.removeButton { color: #8e2c22; border-color: #d9aaa3; }
+.removeButton:hover:not(:disabled) { background: #fff0ed; }
+.removeButton:disabled { opacity: 0.5; cursor: not-allowed; background: #ffffff; }
+.removalNote { margin: 16px 0 0; color: #655e58; font-size: 0.875rem; }
+
+@media (max-width: 760px) {
+  .profilePage { padding: 20px 16px; }
+  .profilePanel { padding: 20px; }
+  .details { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .details dd:not(:last-child) { margin-bottom: 12px; }
+  .profileActions { flex-direction: column; align-items: stretch; }
+}
 
 .form {
   display: grid;
   gap: 20px;
   max-width: 600px;
+  margin: 24px 0 0;
+  padding: 24px;
 }
+
+.field { display: grid; gap: 8px; }
+.field label { margin: 0; }
+.field input[aria-invalid="true"] { border-color: #8e2c22; }
+.fieldHint, .fieldError { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+.fieldHint { color: #655e58; }
+.fieldError { color: #8e2c22; }
 
 .actions { display: flex; align-items: center; gap: 20px; }
 .saveButton { color: white; background: #b75340; border-color: #b75340; }

@@ -1,42 +1,77 @@
-import { Link, useLocation, useParams } from "react-router-dom";
+import { useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { formatPhoneNumber } from "../../helpers/userContact";
 import styles from "./Users.module.css";
 
-export default function UserProfilePage({ users }) {
+export default function UserProfilePage({ users, removeUser }) {
   const { firstName, lastName } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
+  const [error, setError] = useState("");
   const user = users.find((item) => item.firstName === firstName && item.lastName === lastName);
 
-  if (!user) {
+  if (!user || user.isArchived) {
     return (
-      <div className={styles.page}>
+      <div className={`${styles.page} ${styles.profilePage}`}>
         <h1>User not found</h1>
         <Link to="/admin/users">Back to users</Link>
       </div>
     );
   }
 
+  const fullName = `${user.firstName} ${user.lastName}`.trim() || "Administrator";
+
+  function handleRemove() {
+    if (!window.confirm(`Remove ${fullName}? This will archive their account and remove them from the user directory.`)) {
+      return;
+    }
+
+    try {
+      removeUser(firstName, lastName);
+      navigate("/admin/users", { replace: true, state: { removed: fullName } });
+    } catch (error) {
+      setError(error.message);
+    }
+  }
+
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} ${styles.profilePage}`}>
       <Link to="/admin/users">Back to users</Link>
-      <h1>{`${user.firstName} ${user.lastName}`.trim() || "Administrator"}</h1>
+      <h1>{fullName}</h1>
 
       {location.state?.saved && (
         <p className={styles.success} role="status">Contact information saved.</p>
       )}
+      {error && <p className={styles.error} role="alert">{error}</p>}
 
-
-      <section className={styles.panel}>
+      <section className={`${styles.panel} ${styles.profilePanel}`}>
         <h2>Profile details</h2>
         <dl className={styles.details}>
           <dt>Username</dt><dd>{user.username}</dd>
           <dt>Role</dt><dd>{user.role}</dd>
-          <dt>Email</dt><dd>{user.email}</dd>
+          <dt>Email</dt><dd>{user.email || "—"}</dd>
           <dt>First name</dt><dd>{user.firstName}</dd>
           <dt>Last name</dt><dd>{user.lastName}</dd>
-          <dt>Phone</dt><dd>{user.phone}</dd>
-          <dt>Mailing address</dt><dd>{user.address}</dd>
+          <dt>Phone</dt><dd>{formatPhoneNumber(user.phone ?? "") || "—"}</dd>
+          <dt>Mailing address</dt><dd>{user.address || "—"}</dd>
         </dl>
-        <Link to={`/admin/users/${encodeURIComponent(firstName)}/${encodeURIComponent(lastName)}/edit`}>Edit contact information</Link>
+        <div className={styles.profileActions}>
+          <Link className={styles.editLink} to={`/admin/users/${encodeURIComponent(firstName)}/${encodeURIComponent(lastName)}/edit`}>Edit contact information</Link>
+          <button
+            type="button"
+            className={styles.removeButton}
+            onClick={handleRemove}
+            disabled={user.isPrimaryCaretaker}
+            aria-describedby={user.isPrimaryCaretaker ? "removal-note" : undefined}
+          >
+            Remove user
+          </button>
+        </div>
+        {user.isPrimaryCaretaker && (
+          <p id="removal-note" className={styles.removalNote}>
+            This user is a primary caretaker. Remove their associated child before removing this account.
+          </p>
+        )}
       </section>
     </div>
   );

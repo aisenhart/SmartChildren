@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { formatPhoneNumber } from "../../helpers/userContact";
 import styles from "./Users.module.css";
 
 export default function UsersPage({ users, pagesize=5 }) {
+  const location = useLocation();
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -16,7 +18,7 @@ export default function UsersPage({ users, pagesize=5 }) {
     
     const text = `${user.firstName} ${user.lastName} ${user.username} ${user.email}`;
     const matchesText = text.toLowerCase().includes(query);
-    const matchesPhone = phoneQuery !== "" && user.phone.includes(phoneQuery);
+    const matchesPhone = phoneQuery !== "" && user.phone.replace(/[\s()+.-]/g, "").includes(phoneQuery);
 
     return matchesText || matchesPhone;
   });
@@ -32,7 +34,11 @@ export default function UsersPage({ users, pagesize=5 }) {
   return (
     <div className={styles.page}>
       <h1 className={styles.brand}>Users</h1>
-      <p className={styles.description}>Search, view, and edit user contact information.</p>
+      <p className={styles.description}>Search, view, edit, and remove users.</p>
+
+      {location.state?.removed && (
+        <p className={styles.success} role="status">{location.state.removed} has been removed.</p>
+      )}
 
       <label>
         <input
@@ -68,7 +74,7 @@ export default function UsersPage({ users, pagesize=5 }) {
                   <td>{user.username}</td>
                   <td>{user.role}</td>
                   <td>{user.email}</td>
-                  <td>{user.phone || "—"}</td>
+                  <td>{formatPhoneNumber(user.phone ?? "") || "—"}</td>
                   <td>
                     <Link to={`/admin/users/${encodeURIComponent(user.firstName)}/${encodeURIComponent(user.lastName)}`} aria-label={`View ${user.username}`}>View</Link>
                   </td>

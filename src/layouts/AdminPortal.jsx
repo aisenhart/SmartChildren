@@ -42,7 +42,7 @@ export default function AdminPortal({ logOut }) {
           <Route index element={<AdminHomePage users={users} />} />
 
           <Route path="users" element={<UsersPage users={users} />} />
-          <Route path="users/:firstName/:lastName" element={<UserProfilePage users={users} />} />
+          <Route path="users/:firstName/:lastName" element={<UserProfilePage users={users} removeUser={removeUser} />} />
           <Route path="users/:firstName/:lastName/edit" element={<EditUserPage users={users} updateUser={updateUser} />} />
 
           <Route path="requests" element={<RequestsPage requests={requests} updateRequestStatus={updateRequestStatus} onApprove={handleApproveRequest} />} />
