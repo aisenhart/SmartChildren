@@ -43,10 +43,17 @@
 }
 
 .signOut {
-  margin-top: auto;
+  margin-top: 10px;
   color: #ddd5ce;
   background: transparent;
   border-color: #665d58;
+}
+
+.password {
+  margin-top: auto;
+  background: #a87d63;
+  color: white;
+  border-color: #a87d63;
 }
 
 .brand {

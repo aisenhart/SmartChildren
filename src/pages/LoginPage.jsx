@@ -3,7 +3,7 @@ import LoginForm from "../components/LoginForm";
 import TwoFactorForm from "../components/TwoFactorForm";
 import styles from "./LoginPage.module.css";
 
-export default function LoginPage({ logIn }) {
+export default function LoginPage({ logIn, adminPassword }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
@@ -17,7 +17,7 @@ export default function LoginPage({ logIn }) {
       return;
     }
 
-    if (username !== "admin" || password !== "admin123") {
+    if (username !== "admin" || password !== adminPassword) {
       setMessage("The username or password is incorrect.");
       return;
     }

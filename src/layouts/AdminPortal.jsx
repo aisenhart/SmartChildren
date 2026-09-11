@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from "react-router-dom";
+import { useState } from "react";
 import SideMenu from "../components/SideMenu";
 import AdminHomePage from "../pages/AdminHomePage";
 import UsersPage from "../pages/users/UsersPage";
@@ -7,10 +8,12 @@ import EditUserPage from "../pages/users/EditUserPage";
 import useUsers from "../hooks/useUsers";
 import useRequests from "../hooks/useRequests";
 import RequestsPage from "../pages/requests/RequestsPage";
+import ChangePasswordModal from "../components/ChangePasswordModal";
 
-export default function AdminPortal({ logOut }) {
+export default function AdminPortal({ logOut, onChangePassword}) {
   const { users, updateUser, storageError, addUser, removeUser } = useUsers();
   const { requests, updateRequestStatus } = useRequests();
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
    function handleApproveRequest(request) {
     try {
@@ -34,8 +37,12 @@ export default function AdminPortal({ logOut }) {
 
   return (
     <div className="app-layout">
-      <SideMenu logOut={logOut} />
-
+      <SideMenu logOut={logOut} onOpenPasswordModal={() => setIsModalOpen(true)} />
+      <ChangePasswordModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onChangePassword={onChangePassword}
+      />
       <main>
         {storageError && <p role="alert">{storageError}</p>}
         <Routes>

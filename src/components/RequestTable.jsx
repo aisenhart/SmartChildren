@@ -118,7 +118,7 @@ export default function RequestTable({
                     <span className={styles.typeCell}>
                       {request.type === "New" && (
                         <span
-                          className={`material-symbols-outlined ${styles.addIcon}`}
+                          className={`material-symbols-outlined ${styles.addIcon} ${styles.bgAdd}`}
                           aria-label="Add request">
                           person_add
                         </span>
@@ -126,7 +126,7 @@ export default function RequestTable({
 
                       {request.type === "Remove" && (
                         <span
-                          className={`material-symbols-outlined ${styles.removeIcon}`}
+                          className={`material-symbols-outlined ${styles.removeIcon} ${styles.bgRemove}`}
                           aria-label="Remove request">
                           person_off
                         </span>
