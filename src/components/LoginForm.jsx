@@ -8,6 +8,7 @@ export default function LoginForm({
   onUsernameChange,
   onPasswordChange,
   onSubmit,
+  autoFocus = false,
 }) {
 
   const [touched, setTouched] = useState({});
@@ -38,11 +39,13 @@ export default function LoginForm({
       <h3 className={styles.loginSubtitle}>Sign in to access the administrator workspace</h3>
       <p className={styles.demoLogin}>Demo login: admin / admin123</p>
 
-      {message && <p className={styles.errorMessage}>{message}</p>}
+      {message && <p className={styles.errorMessage} role="alert">{message}</p>}
 
       <div className={styles.fieldGroup}>
         <label htmlFor="username">Username</label>
         <input
+          autoComplete="username"
+          name="username"
           id="username"
           onChange={(event) => {
             onUsernameChange(event.target.value);
@@ -60,6 +63,9 @@ export default function LoginForm({
       <div className={styles.fieldGroup}>
         <label htmlFor="password">Password</label>
         <input
+          autoComplete="current-password"
+          autoFocus={autoFocus}
+          name="password"
           id="password"
           type="password"
           onChange={(event) => {

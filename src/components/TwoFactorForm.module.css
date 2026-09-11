@@ -1,0 +1,175 @@
+
+.verificationBox {
+  --color-ink: #2d2825;
+  --color-muted: #655e58;
+  --color-paper: #ffffff;
+  --color-soft: #f4f0e9;
+  --color-rule: #cfc7bd;
+  --color-focus: #1c3d4f;
+  --color-success: #326343;
+  --color-error: #8e2c22;
+  --color-error-soft: #fff0ed;
+  --font-code: ui-monospace, SFMono-Regular, Consolas, monospace;
+  gap: 20px;
+  width: min(440px, 100%);
+  color: var(--color-ink);
+}
+
+.steps {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.steps [aria-current] {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.stepRule {
+  flex: 1;
+  height: 1px;
+  background: var(--color-rule);
+}
+
+.securityIcon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 4px auto 0;
+  border-radius: 50%;
+  color: var(--color-focus);
+  background: var(--color-soft);
+}
+
+.heading {
+  text-align: center;
+}
+
+.heading h1 {
+  min-width: 0;
+  margin: 0 0 12px;
+  font-size: 1.8rem;
+  font-style: normal;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+
+.heading p,
+.account {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.account {
+  text-align: center;
+}
+
+.codeInput {
+  min-width: 0;
+  min-height: 52px;
+  color: var(--color-ink);
+  background: var(--color-paper);
+  font-family: var(--font-code);
+  font-size: 1.6rem;
+  font-weight: 500;
+  text-align: center;
+  letter-spacing: 0.4em;
+  padding-left: calc(12px + 0.4em);
+}
+
+.codeInput::placeholder {
+  color: var(--color-muted);
+  opacity: 0.65;
+}
+
+.codeInput[aria-invalid="true"] {
+  color: var(--color-ink);
+  background: var(--color-error-soft);
+  border-color: var(--color-error);
+}
+
+.verificationBox :is(input, button):focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.verificationBox button {
+  min-height: 52px;
+  white-space: nowrap;
+}
+
+.verificationBox button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .verificationBox button:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+.verificationBox button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.verificationBox button[data-verified="true"] {
+  color: var(--color-paper);
+  background: var(--color-success);
+  border-color: var(--color-success);
+  opacity: 1;
+}
+
+.feedback {
+  margin: -12px 0 -8px;
+  color: var(--color-error);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.textButton {
+  margin-top: -12px;
+  padding: 8px;
+  color: var(--color-focus);
+  background: transparent;
+  border-color: transparent;
+  font-size: 0.9rem;
+}
+
+.resendArea {
+  text-align: center;
+}
+
+.resendArea p {
+  margin: 0 0 8px;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.resendArea .textButton {
+  margin: 0;
+}
+
+@media (hover: hover) {
+  .textButton:hover:not(:disabled),
+  .codeInput:hover:not([readonly]) {
+    background: var(--color-soft);
+  }
+}
+
+.backButton {
+  margin-bottom: -12px;
+  color: var(--color-muted);
+}
+
+@media (max-width: 480px) {
+  .verificationBox {
+    padding: 24px;
+  }
+}

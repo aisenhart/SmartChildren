@@ -10,6 +10,10 @@ npm run dev
 
 Open the local URL shown by Vite. admin access details are displayed on the login screen
 
+## Two-factor sign-in demo
+
+Sign in with `admin` / `admin123`, then enter the email demo code `123456`.
+
 ## Build it
 
 ```sh

@@ -6,7 +6,7 @@ import LoginPage from "./pages/LoginPage";
 function App() {
   const navigate = useNavigate();
   const [loggedIn, setLoggedIn] = useState(() => {
-    return sessionStorage.getItem("smart-children-login") === "true";
+    return sessionStorage.getItem("smart-children-login") === "verified";
   });
 
   // Persist admin password state
@@ -24,9 +24,9 @@ function App() {
   }
 
   function logIn() {
-    sessionStorage.setItem("smart-children-login", "true");
+    sessionStorage.setItem("smart-children-login", "verified");
     setLoggedIn(true);
-    navigate("/admin");
+    navigate("/admin", { replace: true });
   }
 
   function logOut() {

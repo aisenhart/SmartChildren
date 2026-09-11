@@ -1,11 +1,13 @@
 import { useState } from "react";
 import LoginForm from "../components/LoginForm";
+import TwoFactorForm from "../components/TwoFactorForm";
 import styles from "./LoginPage.module.css";
 
 export default function LoginPage({ logIn, adminPassword }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
+  const [needsVerification, setNeedsVerification] = useState(false);
 
   function handleLogin(event) {
     event.preventDefault();
@@ -20,7 +22,13 @@ export default function LoginPage({ logIn, adminPassword }) {
       return;
     }
 
-    logIn();
+    setPassword("");
+    setMessage("");
+    setNeedsVerification(true);
+  }
+
+  function backToLogin() {
+    setNeedsVerification(false);
   }
 
   return (
@@ -39,14 +47,19 @@ export default function LoginPage({ logIn, adminPassword }) {
       </section>
 
       <section className={styles.loginFormArea}>
-        <LoginForm
-          message={message}
-          onPasswordChange={setPassword}
-          onSubmit={handleLogin}
-          onUsernameChange={setUsername}
-          password={password}
-          username={username}
-        />
+        {needsVerification ? (
+          <TwoFactorForm username={username} onVerified={logIn} onBack={backToLogin} />
+        ) : (
+          <LoginForm
+            message={message}
+            onPasswordChange={setPassword}
+            onSubmit={handleLogin}
+            onUsernameChange={setUsername}
+            password={password}
+            username={username}
+            autoFocus={Boolean(username)}
+          />
+        )}
       </section>
     </div>
   );
