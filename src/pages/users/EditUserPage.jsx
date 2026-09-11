@@ -1,7 +1,15 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { formatPhoneNumber, validateUserContact } from "../../helpers/userContact";
+import { formatPhoneNumber, parseMailingAddress, usStateCodes, validateUserContact } from "../../helpers/userContact";
 import styles from "./Users.module.css";
+
+const addressFields = [
+  { name: "street", label: "Street address or PO Box", autoComplete: "address-line1" },
+  { name: "unit", label: "Apartment, suite, etc. (optional)", autoComplete: "address-line2" },
+  { name: "city", label: "City", autoComplete: "address-level2" },
+  { name: "state", label: "State", autoComplete: "address-level1" },
+  { name: "zip", label: "ZIP code", autoComplete: "postal-code" },
+];
 
 export default function EditUserPage({ users, updateUser }) {
   const { firstName, lastName } = useParams();
@@ -24,7 +32,7 @@ function EditUserForm({ user, updateUser }) {
   const navigate = useNavigate();
   const [email, setEmail] = useState(user.email ?? "");
   const [phone, setPhone] = useState(() => formatPhoneNumber(user.phone ?? ""));
-  const [address, setAddress] = useState(user.address ?? "");
+  const [address, setAddress] = useState(() => parseMailingAddress(user.address ?? ""));
   const [touched, setTouched] = useState({});
   const profilePath = `/admin/users/${encodeURIComponent(user.firstName)}/${encodeURIComponent(user.lastName)}`;
   const canEditPhone = user.role !== "Administrator";
@@ -32,15 +40,19 @@ function EditUserForm({ user, updateUser }) {
   const { changes, errors } = validateUserContact({ email, phone, address }, user.role);
   const emailError = touched.email && errors.email;
   const phoneError = touched.phone && errors.phone;
-  const addressError = touched.address && errors.address;
 
   function markTouched(field) {
     setTouched((current) => ({ ...current, [field]: true }));
   }
 
+  function updateAddress(event) {
+    const { name, value } = event.target;
+    setAddress((current) => ({ ...current, [name]: value }));
+  }
+
   function saveChanges(event) {
     event.preventDefault();
-    setTouched({ email: true, phone: true, address: true });
+    setTouched({ email: true, phone: true, street: true, unit: true, city: true, state: true, zip: true });
     const firstInvalidField = Object.keys(errors)[0];
     if (firstInvalidField) {
       event.currentTarget.elements.namedItem(firstInvalidField).focus();
@@ -55,7 +67,7 @@ function EditUserForm({ user, updateUser }) {
     <div className={`${styles.page} ${styles.profilePage}`}>
       <Link to={profilePath}>Back to profile</Link>
       <h1>Edit {user.username}</h1>
-      <p>Only contact information can be changed. All fields shown are required.</p>
+      <p>Only contact information can be changed. Fields are required unless marked optional.</p>
 
       <form className={`${styles.panel} ${styles.form}`} onSubmit={saveChanges} noValidate>
         <div className={styles.field}>
@@ -101,21 +113,38 @@ function EditUserForm({ user, updateUser }) {
         )}
 
         {canEditAddress && (
-          <div className={styles.field}>
-            <label htmlFor="user-address">Mailing address</label>
-            <input
-              id="user-address"
-              name="address"
-              autoComplete="street-address"
-              required
-              aria-invalid={Boolean(addressError)}
-              aria-describedby={addressError ? "address-error" : undefined}
-              value={address}
-              onChange={(event) => setAddress(event.target.value)}
-              onBlur={() => markTouched("address")}
-            />
-            {addressError && <p id="address-error" className={styles.fieldError} role="alert">{addressError}</p>}
-          </div>
+          <fieldset className={styles.addressFields}>
+            <legend>Mailing address</legend>
+            {addressFields.map(({ name, label, autoComplete }) => {
+              const error = touched[name] && errors[name];
+              const fieldProps = {
+                id: `user-${name}`,
+                name,
+                autoComplete,
+                required: name !== "unit",
+                "aria-invalid": Boolean(error),
+                "aria-describedby": error ? `${name}-error` : undefined,
+                value: address[name],
+                onChange: updateAddress,
+                onBlur: () => markTouched(name),
+              };
+
+              return (
+                <div className={styles.field} key={name}>
+                  <label htmlFor={fieldProps.id}>{label}</label>
+                  {name === "state" ? (
+                    <select {...fieldProps}>
+                      <option value="">Select a state</option>
+                      {usStateCodes.map((code) => <option key={code} value={code}>{code}</option>)}
+                    </select>
+                  ) : (
+                    <input {...fieldProps} placeholder={name === "zip" ? "75201 or 75201-1234" : undefined} />
+                  )}
+                  {error && <p id={`${name}-error`} className={styles.fieldError} role="alert">{error}</p>}
+                </div>
+              );
+            })}
+          </fieldset>
         )}
 
         <div className={styles.actions}>

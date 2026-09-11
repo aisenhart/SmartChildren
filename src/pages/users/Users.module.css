@@ -134,7 +134,9 @@
 
 .field { display: grid; gap: 8px; }
 .field label { margin: 0; }
-.field input[aria-invalid="true"] { border-color: #8e2c22; }
+.field :is(input, select)[aria-invalid="true"] { border-color: #8e2c22; }
+.addressFields { display: grid; gap: 20px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.addressFields legend { margin-bottom: 16px; font-weight: bold; }
 .fieldHint, .fieldError { margin: 0; font-size: 0.875rem; line-height: 1.5; }
 .fieldHint { color: #655e58; }
 .fieldError { color: #8e2c22; }
