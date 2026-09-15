@@ -18,6 +18,13 @@ export default function SideMenu({ logOut, onOpenPasswordModal, role = "Administ
 
           <NavLink
             className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ""}`}
+            to="/staff/attendance"
+          >
+            Attendance
+          </NavLink>
+
+          <NavLink
+            className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ""}`}
             to="/staff/requests"
           >
             Requests

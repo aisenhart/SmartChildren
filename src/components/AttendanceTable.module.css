@@ -1,0 +1,148 @@
+.panel {
+  position: relative;
+  min-width: 0;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 5%);
+  overflow: hidden;
+}
+
+.tableScroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.table thead th {
+  padding: 14px 16px;
+  color: #2d2825;
+  background: #dacfbf;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.table td, .table tbody th {
+  padding: 16px;
+  border-bottom: 1px solid #e2e8f0;
+  vertical-align: middle;
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.table tbody tr:hover {
+  background: #f8f5f0;
+}
+
+.childName {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.childName span {
+  display: block;
+  margin-top: 6px;
+  font-weight: 400;
+  font-size: 0.75rem;
+  color: #655e58;
+}
+
+.badge {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.not-in {
+  color: #655e58;
+  background: #ece6dd;
+}
+
+.in {
+  color: #315e45;
+  background: #edf8f1;
+}
+
+.out {
+  color: #974332;
+  background: #ece6dd;
+}
+
+.checkIn, .checkOut {
+  white-space: nowrap;
+}
+
+.checkIn {
+  background: #edf8f1;
+  color: #315e45;
+  border-color: #315e45;
+}
+
+.checkOut {
+  background: #ffffff;
+  color: #974332;
+  border-color: #974332;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.pagination > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pagination button {
+  min-width: 44px;
+  padding: 4px 12px;
+  font-size: 1.5rem;
+  border: 0;
+  background: transparent;
+}
+
+.pagination button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .pagination {
+    justify-content: center;
+  }
+}

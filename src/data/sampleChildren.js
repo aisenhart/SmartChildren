@@ -1,13 +1,11 @@
+// Fictional children for the frontend demo.
 export const sampleChildren = [
   {
-    childId: "1",
     firstName: "Leo",
     lastName: "Rivera",
     dob: "2022-04-15",
-    
-    primaryCaretakerUsername: "jrivera44",
-    primaryCaretakerName: "Jordan Rivera",
-    
+    primaryCaretakerFirstName: "Jordan",
+    primaryCaretakerLastName: "Rivera",
     otherCaretakers: [
       {
         firstName: "Maria",
@@ -17,17 +15,106 @@ export const sampleChildren = [
       }
     ],
 
-    status: "Active", 
-
+    status: "Active",
     attendanceRecords: [
       {
-        id: "att-001",
-        date: "2026-09-14",
-        dropOffTime: "08:15 AM",
-        droppedOffBy: "Jordan Rivera",
-        pickUpTime: "05:30 PM",
-        pickedUpBy: "Maria Rivera"
-      }
+        droppedOffAt: "2026-09-07T08:15:00-05:00",
+        droppedOffBy: { firstName: "Jordan", lastName: "Rivera" },
+        pickedUpAt: "2026-09-07T17:30:00-05:00",
+        pickedUpBy: { firstName: "Maria", lastName: "Rivera" },
+      },
+      {
+        droppedOffAt: "2026-09-08T08:15:00-05:00",
+        droppedOffBy: { firstName: "Jordan", lastName: "Rivera" },
+        pickedUpAt: "2026-09-08T17:30:00-05:00",
+        pickedUpBy: { firstName: "Maria", lastName: "Rivera" },
+      },
+      {
+        droppedOffAt: "2026-09-09T08:15:00-05:00",
+        droppedOffBy: { firstName: "Jordan", lastName: "Rivera" },
+        pickedUpAt: "2026-09-09T17:30:00-05:00",
+        pickedUpBy: { firstName: "Maria", lastName: "Rivera" },
+      },
+      {
+        droppedOffAt: "2026-09-10T08:15:00-05:00",
+        droppedOffBy: { firstName: "Jordan", lastName: "Rivera" },
+        pickedUpAt: "2026-09-10T17:30:00-05:00",
+        pickedUpBy: { firstName: "Maria", lastName: "Rivera" },
+      },
+      {
+        droppedOffAt: "2026-09-11T08:15:00-05:00",
+        droppedOffBy: { firstName: "Jordan", lastName: "Rivera" },
+        pickedUpAt: "2026-09-11T17:30:00-05:00",
+        pickedUpBy: { firstName: "Maria", lastName: "Rivera" },
+      },
+      {
+        droppedOffAt: "2026-09-14T08:15:00-05:00",
+        droppedOffBy: { firstName: "Jordan", lastName: "Rivera" },
+        pickedUpAt: "2026-09-14T17:30:00-05:00",
+        pickedUpBy: { firstName: "Maria", lastName: "Rivera" },
+      },
     ],
-  }
+  },
+  {
+    firstName: "Maya",
+    lastName: "Brooks",
+    dob: "2023-02-08",
+    primaryCaretakerFirstName: "Sam",
+    primaryCaretakerLastName: "Brooks",
+    otherCaretakers: [
+      { firstName: "Alex", lastName: "Brooks", relationship: "Parent", phone: "214-555-0121" },
+    ],
+    status: "Active",
+    attendanceRecords: [],
+  },
+  {
+    firstName: "Noah",
+    lastName: "Chen",
+    dob: "2022-10-19",
+    primaryCaretakerFirstName: "Lin",
+    primaryCaretakerLastName: "Chen",
+    otherCaretakers: [],
+    status: "Active",
+    attendanceRecords: [],
+  },
+  {
+    firstName: "Ava",
+    lastName: "Davis",
+    dob: "2021-12-03",
+    primaryCaretakerFirstName: "Taylor",
+    primaryCaretakerLastName: "Davis",
+    otherCaretakers: [],
+    status: "Active",
+    attendanceRecords: [],
+  },
+  {
+    firstName: "Eli",
+    lastName: "Patel",
+    dob: "2023-05-22",
+    primaryCaretakerFirstName: "Riya",
+    primaryCaretakerLastName: "Patel",
+    otherCaretakers: [],
+    status: "Active",
+    attendanceRecords: [],
+  },
+  {
+    firstName: "Sofia",
+    lastName: "Reed",
+    dob: "2024-01-12",
+    primaryCaretakerFirstName: "Jamie",
+    primaryCaretakerLastName: "Reed",
+    otherCaretakers: [],
+    status: "Active",
+    attendanceRecords: [],
+  },
+  {
+    firstName: "Leo",
+    lastName: "Rivera",
+    dob: "2023-08-06",
+    primaryCaretakerFirstName: "Casey",
+    primaryCaretakerLastName: "Rivera",
+    otherCaretakers: [],
+    status: "Active",
+    attendanceRecords: [],
+  },
 ];

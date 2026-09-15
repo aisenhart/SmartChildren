@@ -6,9 +6,12 @@ import SideMenu from "../components/SideMenu";
 import StaffHomePage from "../pages/staff/StaffHomePage";
 import useRequests from "../hooks/useRequests";
 import useUsers from "../hooks/useUsers";
+import useAttendance from "../hooks/useAttendance";
+import AttendancePage from "../pages/attendance/AttendancePage";
 
 export default function StaffPortal({ logOut, onChangePassword }) {
   const { users } = useUsers();
+  const attendance = useAttendance();
   const { requests, updateRequestStatus } = useRequests("child");
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -27,6 +30,7 @@ export default function StaffPortal({ logOut, onChangePassword }) {
       <main>
         <Routes>
           <Route index element={<StaffHomePage users={users} requests={requests} />} />
+          <Route path="attendance" element={<AttendancePage {...attendance} />} />
           <Route path="requests" element={<RequestsPage requests={requests} updateRequestStatus={updateRequestStatus} />} />
           <Route path="*" element={<Navigate to="/staff" replace />} />
         </Routes>
