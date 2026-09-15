@@ -12,7 +12,7 @@ import ChangePasswordModal from "../components/ChangePasswordModal";
 
 export default function AdminPortal({ logOut, onChangePassword}) {
   const { users, updateUser, storageError, addUser, removeUser } = useUsers();
-  const { requests, updateRequestStatus } = useRequests();
+  const { requests, updateRequestStatus } = useRequests("account");
   const [isModalOpen, setIsModalOpen] = useState(false);
 
    function handleApproveRequest(request) {

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import LoginForm from "../components/LoginForm";
 import TwoFactorForm from "../components/TwoFactorForm";
+import { sampleUsers } from "../data/sampleUsers";
 import styles from "./LoginPage.module.css";
 
 export default function LoginPage({ logIn, adminPassword }) {
@@ -8,20 +9,26 @@ export default function LoginPage({ logIn, adminPassword }) {
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [needsVerification, setNeedsVerification] = useState(false);
+  const [role, setRole] = useState("");
 
   function handleLogin(event) {
     event.preventDefault();
-
     if (!username || !password) {
       setMessage("Please enter a username and password.");
       return;
     }
 
-    if (username !== "admin" || password !== adminPassword) {
+    const user = sampleUsers.find((item) => item.username === username && !item.isArchived);
+    const validPassword = user?.role === "Administrator"
+      ? password === adminPassword
+      : user?.role === "Staff" && password === "staff123";
+
+    if (!user || !validPassword || !["Administrator", "Staff"].includes(user.role)) {
       setMessage("The username or password is incorrect.");
       return;
     }
 
+    setRole(user.role);
     setPassword("");
     setMessage("");
     setNeedsVerification(true);
@@ -43,12 +50,12 @@ export default function LoginPage({ logIn, adminPassword }) {
         </div>
 
         <h2 className={styles.brand}>Smart Children</h2>
-        <p className={styles["admin-header"]}>Administrator Portal</p>
+        <p className={styles["admin-header"]}>Childcare Management System</p>
       </section>
 
       <section className={styles.loginFormArea}>
         {needsVerification ? (
-          <TwoFactorForm username={username} onVerified={logIn} onBack={backToLogin} />
+          <TwoFactorForm username={username} onVerified={() => logIn(role)} onBack={backToLogin} />
         ) : (
           <LoginForm
             message={message}

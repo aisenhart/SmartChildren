@@ -36,8 +36,8 @@ export default function LoginForm({
   return (
     <form className={styles.loginBox} onSubmit={onSubmit}>
       <h2 className={styles.loginTitle}>Welcome Back</h2>
-      <h3 className={styles.loginSubtitle}>Sign in to access the administrator workspace</h3>
-      <p className={styles.demoLogin}>Demo login: admin / admin123</p>
+      <h3 className={styles.loginSubtitle}>Sign in to access the management workspace</h3>
+      <p className={styles.demoLogin}>Demo logins: admin / admin123 or amorgan23 / staff123</p>
 
       {message && <p className={styles.errorMessage} role="alert">{message}</p>}
 

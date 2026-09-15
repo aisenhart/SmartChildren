@@ -46,7 +46,7 @@ export default function RequestTable({
 
     if (action === "Approve") {
       try {
-        onApprove(request);
+        onApprove?.(request);
         updateRequestStatus(request.requestId, "Approved");
       } catch (error) {
         alert(error.message);
