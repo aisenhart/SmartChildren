@@ -7,6 +7,7 @@ export const sampleChildren = [
     
     primaryCaretakerUsername: "jrivera44",
     primaryCaretakerName: "Jordan Rivera",
+    isArchived: false,
     
     otherCaretakers: [
       {
@@ -16,8 +17,6 @@ export const sampleChildren = [
         phone: "469-555-0199"
       }
     ],
-
-    status: "Active", 
 
     attendanceRecords: [
       {
