@@ -1,14 +1,20 @@
-// src/hooks/useRequests.js
 import { useState } from "react";
 import { sampleRequests } from "../data/sampleRequests";
+import { sampleChildRequests } from "../data/sampleChildRequests";
 
-export default function useRequests() {
+export default function useRequests(requestType = "account") {
+  const isChildRequest = requestType === "child";
+  const initialRequests = isChildRequest ? sampleChildRequests : sampleRequests;
+  const storageKey = isChildRequest
+    ? "smart-children-child-requests-v1"
+    : "smart-children-requests-v1";
+
   const [requests, setRequests] = useState(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem("smart-children-requests-v1"));
-      return Array.isArray(saved) ? saved : sampleRequests;
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      return Array.isArray(saved) ? saved : initialRequests;
     } catch {
-      return sampleRequests;
+      return initialRequests;
     }
   });
 
@@ -19,7 +25,7 @@ export default function useRequests() {
     setRequests(updated);
 
     try {
-      localStorage.setItem("smart-children-requests-v1", JSON.stringify(updated));
+      localStorage.setItem(storageKey, JSON.stringify(updated));
     } catch (e) {
       console.error("Failed to persist requests state:", e);
     }

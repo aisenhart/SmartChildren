@@ -1,8 +1,31 @@
 import { NavLink } from "react-router-dom";
 import styles from "./SideMenu.module.css";
 
-export default function SideMenu({ logOut, onOpenPasswordModal }) {
+export default function SideMenu({ logOut, onOpenPasswordModal, role = "Administrator" }) {
+  const isStaff = role === "Staff";
+
   function links() {
+    if (isStaff) {
+      return (
+        <>
+          <NavLink
+            className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ""}`}
+            end
+            to="/staff"
+          >
+            Home
+          </NavLink>
+
+          <NavLink
+            className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ""}`}
+            to="/staff/requests"
+          >
+            Requests
+          </NavLink>
+        </>
+      );
+    }
+
     return (
       <>
         <NavLink
@@ -41,7 +64,7 @@ export default function SideMenu({ logOut, onOpenPasswordModal }) {
           />
         </div>
         <strong className={styles.brand}>Smart Children</strong>
-        <p>Administrator Portal</p>
+        <p>{isStaff ? "Staff Portal" : "Administrator Portal"}</p>
       </div>
 
       <nav className={styles.nav}>{links()}</nav>
