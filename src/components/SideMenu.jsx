@@ -22,6 +22,13 @@ export default function SideMenu({ logOut, onOpenPasswordModal, role = "Administ
           >
             Requests
           </NavLink>
+
+          <NavLink
+            className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ""}`}
+            to="/staff/directory"
+          >
+            Child Directory
+          </NavLink>
         </>
       );
     }

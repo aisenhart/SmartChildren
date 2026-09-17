@@ -3,30 +3,155 @@ export const sampleChildren = [
     childId: "1",
     firstName: "Leo",
     lastName: "Rivera",
-    dob: "2022-04-15",
-    
-    primaryCaretakerUsername: "jrivera44",
-    primaryCaretakerName: "Jordan Rivera",
+    dateOfBirth: "04-15-2022",
+    primaryCaretaker: {
+      firstName: "Jordan",
+      lastName: "Rivera",
+      email: "jordan.rivera@example.com",
+      phone: "469-555-0102",
+      mailingAddress: "123 Example Lane, Dallas, TX 75201",
+    },
     isArchived: false,
-    
-    otherCaretakers: [
+    additionalCaretakers: [
       {
         firstName: "Maria",
         lastName: "Rivera",
-        relationship: "Grandmother",
-        phone: "469-555-0199"
-      }
+        email: "maria.rivera@example.com",
+        phone: "469-555-0199",
+        mailingAddress: "123 Example Lane, Dallas, TX 75201",
+      },
+      {
+        firstName: "Daniel",
+        lastName: "Rivera",
+        email: "daniel.rivera@example.com",
+        phone: "469-555-0198",
+        mailingAddress: "456 Oak Avenue, Dallas, TX 75201",
+      },
     ],
 
+    paymentInfo: {
+      dueOn: "09-30-2026",
+      amountDue: 1125.0,
+      paidOn: "09-12-2026",
+      amountPaid: 750.0,
+      balanceToBePaid: 375.0,
+      paymentHistory: [
+        {
+          date: "08-17-2026",
+          paidBy: "Jordan Rivera",
+          amountPaid: 450.0,
+          remainingBalance: 675.0,
+        },
+        {
+          date: "09-12-2026",
+          paidBy: "Jordan Rivera",
+          amountPaid: 300.0,
+          remainingBalance: 375.0,
+        },
+      ],
+    },
     attendanceRecords: [
       {
         id: "att-001",
-        date: "2026-09-14",
+        date: "09-14-2026",
         dropOffTime: "08:15 AM",
         droppedOffBy: "Jordan Rivera",
         pickUpTime: "05:30 PM",
-        pickedUpBy: "Maria Rivera"
-      }
+        pickedUpBy: "Maria Rivera",
+      },
     ],
-  }
+  },
+  {
+    childId: "2",
+    firstName: "Ava",
+    lastName: "Nguyen",
+    dateOfBirth: "11-03-2021",
+    primaryCaretaker: {
+      firstName: "Nina",
+      lastName: "Nguyen",
+      email: "nina.nguyen@example.com",
+      phone: "469-555-0120",
+      mailingAddress: "88 Willow Creek, Dallas, TX 75201",
+    },
+    isArchived: false,
+    additionalCaretakers: [
+      {
+        firstName: "Minh",
+        lastName: "Nguyen",
+        email: "minh.nguyen@example.com",
+        phone: "469-555-0121",
+        mailingAddress: "88 Willow Creek, Dallas, TX 75201",
+      },
+    ],
+    paymentInfo: {
+      dueOn: "10-05-2026",
+      amountDue: 980.0,
+      paidOn: "09-20-2026",
+      amountPaid: 980.0,
+      balanceToBePaid: 0.0,
+      paymentHistory: [
+        {
+          date: "09-20-2026",
+          paidBy: "Nina Nguyen",
+          amountPaid: 980.0,
+          remainingBalance: 0.0,
+        },
+      ],
+    },
+    attendanceRecords: [],
+  },
+  {
+    childId: "3",
+    firstName: "Milo",
+    lastName: "Johnson",
+    dateOfBirth: "08-21-2022",
+    primaryCaretaker: {
+      firstName: "Camila",
+      lastName: "Johnson",
+      email: "camila.johnson@example.com",
+      phone: "469-555-0135",
+      mailingAddress: "404 Cedar Hill Drive, Dallas, TX 75201",
+    },
+    isArchived: false,
+    additionalCaretakers: [],
+    paymentInfo: {
+      dueOn: "10-15-2026",
+      amountDue: 1300.0,
+      paidOn: "",
+      amountPaid: 0.0,
+      balanceToBePaid: 1300.0,
+      paymentHistory: [],
+    },
+    attendanceRecords: [],
+  },
+  {
+    childId: "4",
+    firstName: "Sammy",
+    lastName: "Rick",
+    dateOfBirth: "05-22-2022",
+    primaryCaretaker: {
+      firstName: "Leslie",
+        lastName: "Rick",
+        email: "leslie.rick@example.com",
+        phone: "234-323-1234",
+        mailingAddress: "123 S Street, Dallas, TX 75201",
+    },
+    isArchived: false,
+    additionalCaretakers: [{
+      firstName: "Yzma",
+        lastName: "Hubert",
+        email: "yzma.hubert@example.com",
+        phone: "213-235-0634",
+        mailingAddress: "988 West U, Dallas, TX 75201",
+    }],
+    paymentInfo: {
+      dueOn: "10-15-2026",
+      amountDue: 1300.0,
+      paidOn: "",
+      amountPaid: 0.0,
+      balanceToBePaid: 1300.0,
+      paymentHistory: [],
+    },
+    attendanceRecords: [],
+  },
 ];
