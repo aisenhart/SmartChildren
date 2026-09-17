@@ -135,11 +135,11 @@ export default function EditChildPaymentPage({ children = [], updateChildPayment
     <div className={`${styles.page} ${styles.profilePage}`}>
       <Link to={profilePath}>Back to profile</Link>
       <h1>Edit payment information</h1>
-      <p>Update the financial ledger for {child.firstName} {child.lastName}.</p>
+      <p>Update the financial information for {child.firstName} {child.lastName}.</p>
 
       <form className={`${styles.panel} ${styles.form}`} onSubmit={handleSubmit} noValidate>
         <div className={styles.field}>
-          <label htmlFor="dueOn">Due on</label>
+          <label htmlFor="dueOn">Due on*</label>
           <input
             id="dueOn"
             name="dueOn"
@@ -155,7 +155,7 @@ export default function EditChildPaymentPage({ children = [], updateChildPayment
         </div>
 
         <div className={styles.field}>
-          <label htmlFor="amountDue">Amount due ($)</label>
+          <label htmlFor="amountDue">Amount due ($)*</label>
           <input
             id="amountDue"
             name="amountDue"
@@ -172,17 +172,17 @@ export default function EditChildPaymentPage({ children = [], updateChildPayment
 
         <div className={styles.field}>
           <label htmlFor="amountPaid">Total amount paid</label>
-          <input id="amountPaid" name="amountPaid" type="number" value={totals.totalPaid} readOnly />
+          <input id="amountPaid" name="amountPaid" type="number" disabled value={totals.totalPaid} readOnly />
         </div>
 
         <div className={styles.field}>
           <label htmlFor="balanceToBePaid">Remaining balance owed</label>
-          <input id="balanceToBePaid" name="balanceToBePaid" type="text" value={`$${totals.remainingBalance.toFixed(2)}`} readOnly />
+          <input id="balanceToBePaid" name="balanceToBePaid" type="text" disabled value={`$${totals.remainingBalance.toFixed(2)}`} readOnly />
         </div>
 
         <div className={styles.field}>
           <label htmlFor="paidOn">Last payment date</label>
-          <input id="paidOn" name="paidOn" type="text" value={formatDateDisplay(child.paymentInfo?.paidOn)} readOnly />
+          <input id="paidOn" name="paidOn" type="text" disabled value={formatDateDisplay(child.paymentInfo?.paidOn)} readOnly />
         </div>
 
         <div className={styles.actions}>

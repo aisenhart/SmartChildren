@@ -27,8 +27,7 @@ export default function StaffPortal({ logOut, onChangePassword }) {
       <ChangePasswordModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        onChangePassword={onChangePassword}
-      />
+        onChangePassword={(current, next) => onChangePassword(current, next, "Staff")}      />
       <main>
         <Routes>
           <Route index element={<StaffHomePage users={users} requests={requests} children={children} />} />

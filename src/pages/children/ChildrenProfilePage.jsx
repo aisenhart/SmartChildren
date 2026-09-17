@@ -5,7 +5,6 @@ import styles from "../users/Users.module.css";
 const DATE_PATTERN = /^\d{2}-\d{2}-\d{4}$/;
 const MONEY_PATTERN = /^\d+(\.\d{1,2})?$/;
 
-// 1. Format initial state as DD-MM-YYYY using hyphens
 function formatDateForInput(date = new Date()) {
   const day = String(date.getDate()).padStart(2, "0");
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -13,7 +12,6 @@ function formatDateForInput(date = new Date()) {
   return `${day}-${month}-${year}`;
 }
 
-// 2. Fix parser to split on "-" instead of "/"
 function parseDateInput(value) {
   if (!DATE_PATTERN.test(value)) {
     return null;
@@ -34,7 +32,6 @@ function parseDateInput(value) {
   return parsed;
 }
 
-// Helper to normalize any incoming date format (e.g. DD/MM/YYYY or YYYY-MM-DD) to DD-MM-YYYY
 function formatDateDisplay(dateStr) {
   if (!dateStr || dateStr === "—") return "—";
 
@@ -195,7 +192,7 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
             )}
 
             <section className={`${styles.panel} ${styles.profilePanel}`}>
-                <h2>Profile details</h2>
+                <h2>Profile Details</h2>
                 <div className={styles.detailsLayout}>
                     <dl className={styles.details}>
                         <dt>First name</dt>
@@ -238,7 +235,7 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
 
                     <div className={styles.paymentColumn}>
                         <div className={styles.paymentSummary}>
-                            <h3>Payment information</h3>
+                            <h3>Payment Information</h3>
                             <div><strong>Due on:</strong> {formatDateDisplay(child.paymentInfo?.dueOn)}</div>
                             <div><strong>Amount due:</strong> {child.paymentInfo?.amountDue != null ? `$${Number(child.paymentInfo.amountDue).toFixed(2)}` : "—"}</div>
                             <div><strong>Paid on:</strong> {formatDateDisplay(child.paymentInfo?.paidOn)}</div>
@@ -247,10 +244,10 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
                         </div>
 
                         <div className={styles.paymentSummary}>
-                            <h3>Add new payment record</h3>
+                            <h3>Add New Payment Record</h3>
                             <form onSubmit={handleAddPayment} className={styles.paymentForm} noValidate>
                                 <div className={styles.field}>
-                                    <label htmlFor="paymentDate">Payment date</label>
+                                    <label htmlFor="paymentDate">Payment date*</label>
                                     <input
                                         id="paymentDate"
                                         name="date"
@@ -267,7 +264,7 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
                                 </div>
 
                                 <div className={styles.field}>
-                                    <label htmlFor="paymentPaidBy">Paid by</label>
+                                    <label htmlFor="paymentPaidBy">Paid by*</label>
                                     <input
                                         id="paymentPaidBy"
                                         name="paidBy"
@@ -283,7 +280,7 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
                                 </div>
 
                                 <div className={styles.field}>
-                                    <label htmlFor="paymentAmount">Amount paid</label>
+                                    <label htmlFor="paymentAmount">Amount paid*</label>
                                     <input
                                         id="paymentAmount"
                                         name="amountPaid"
@@ -302,8 +299,8 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
                                 </div>
 
                                 <div className={styles.field}>
-                                    <label>Projected remaining balance</label>
-                                    <input type="text" value={`$${Number(projectedRemaining).toFixed(2)}`} readOnly />
+                                    <label>Expected remaining balance</label>
+                                    <input type="text" disabled value={`$${Number(projectedRemaining).toFixed(2)}`} readOnly />
                                 </div>
 
                                 <div className={styles.actions}>
@@ -313,7 +310,7 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
                         </div>
 
                         <div className={styles.paymentSummary}>
-                            <h3>Payment history</h3>
+                            <h3>Payment History</h3>
                             {paymentHistory.length === 0 ? (
                                 <p>No payment records have been added yet.</p>
                             ) : (
