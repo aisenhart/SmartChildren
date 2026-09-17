@@ -40,6 +40,12 @@ function additionalCaretakerDetails(request) {
     : [];
 }
 
+function personName(person) {
+  return person?.fullName || [person?.firstName, person?.lastName]
+    .filter(Boolean)
+    .join(" ") || "Unnamed caretaker";
+}
+
 export default function ChildRequestTable({ requests = [], updateRequestStatus, onEnroll, onWithdraw }) {
   const [expandedRows, setExpandedRows] = useState(new Set());
   const [pendingAction, setPendingAction] = useState(null);
@@ -100,7 +106,7 @@ export default function ChildRequestTable({ requests = [], updateRequestStatus, 
             <th scope="col">Request ID</th>
             <th scope="col">Request Type</th>
             <th scope="col">Child Name</th>
-            <th scope="col">DOB</th>
+            <th scope="col">Date of Birth</th>
             <th scope="col">Primary Caretaker Name</th>
             <th scope="col">Authorized Caretaker Count</th>
             <th scope="col">Request Date</th>
@@ -196,7 +202,10 @@ export default function ChildRequestTable({ requests = [], updateRequestStatus, 
                         {additionalCaretakers.length > 0 ? (
                           additionalCaretakers.map((additionalCaretaker, index) => (
                             <div className={styles.additionalCaretaker} key={`${request.requestId}-caretaker-${index}`}>
-                              <b>{additionalCaretaker.fullName || "Unnamed caretaker"}</b>
+                              <b>{personName(additionalCaretaker)}</b>
+                              {additionalCaretaker.relationship && (
+                                <span><b>Relationship:</b> {additionalCaretaker.relationship}</span>
+                              )}
                               <span><b>Email:</b> {additionalCaretaker.email || "Not provided"}</span>
                               <span><b>Phone:</b> {additionalCaretaker.phone || "Not provided"}</span>
                               <span><b>Mailing Address:</b> {additionalCaretaker.mailingAddress || "Not provided"}</span>

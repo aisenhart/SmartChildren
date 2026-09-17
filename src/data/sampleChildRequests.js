@@ -3,8 +3,8 @@ export const sampleChildRequests = [
     requestId: "1",
     firstName: "Cole",
     lastName: "Smith",
-    dateOfBirth: "2015-06-09",
-    requestDate: "2026-09-10",
+    dateOfBirth: "06-09-2021",
+    requestDate: "09-10-2026",
     requestCreatedBy: {
       firstName: "Taylor",
       lastName: "Smith",
@@ -42,8 +42,8 @@ export const sampleChildRequests = [
     requestId: "2",
     firstName: "Billy",
     lastName: "Patton",
-    dateOfBirth: "2015-10-19",
-    requestDate: "2026-09-07",
+    dateOfBirth: "10-19-2022",
+    requestDate: "09-07-2026",
     requestCreatedBy: {
       firstName: "Lily",
       lastName: "Patton",
@@ -66,8 +66,8 @@ export const sampleChildRequests = [
     requestId: "3",
     firstName: "Natalie",
     lastName: "Reyes",
-    dateOfBirth: "2015-02-02",
-    requestDate: "2026-09-03",
+    dateOfBirth: "02-02-2023",
+    requestDate: "09-03-2026",
     requestCreatedBy: {
       firstName: "Aubrey",
         lastName: "Vasquez",
@@ -98,8 +98,8 @@ export const sampleChildRequests = [
     requestId: "4",
     firstName: "Sammy",
     lastName: "Rick",
-    dateOfBirth: "2015-05-22",
-    requestDate: "2026-09-01",
+    dateOfBirth: "05-22-2022",
+    requestDate: "09-01-2026",
     requestCreatedBy: {
       firstName: "Leslie",
         lastName: "Rick",
