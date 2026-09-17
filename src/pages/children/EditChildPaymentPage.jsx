@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { sortPaymentHistory } from "../../helpers/payments";
 import styles from "../users/Users.module.css";
 
 const DATE_PATTERN = /^\d{2}-\d{2}-\d{4}$/;
@@ -8,7 +9,6 @@ const MONEY_PATTERN = /^\d+(\.\d{1,2})?$/;
 function parseDateInput(value) {
   if (!DATE_PATTERN.test(value)) return null;
 
-  // Swap to [month, day, year] for US format (MM-DD-YYYY)
   const [month, day, year] = value.split("-").map(Number);
   const parsed = new Date(year, month - 1, day);
 
@@ -27,18 +27,20 @@ function formatDateDisplay(dateStr) {
   if (!dateStr || dateStr === "—") return "—";
   const trimmed = String(dateStr).trim();
 
-  if (/^\d{2}-\d{2}-\d{4}$/.test(trimmed)) return trimmed;
-  if (/^\d{2}\/\d{2}\/\d{4}$/.test(trimmed)) return trimmed.replace(/\//g, "-");
+  if (/^\d{2}[-/]\d{2}[-/]\d{4}$/.test(trimmed)) {
+    const [month, day, year] = trimmed.split(/[-/]/);
+    return Number(month) > 12 ? `${day}-${month}-${year}` : `${month}-${day}-${year}`;
+  }
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
     const [year, month, day] = trimmed.split("-");
-    return `${day}-${month}-${year}`;
+    return `${month}-${day}-${year}`;
   }
 
   const parsed = new Date(trimmed);
   if (!Number.isNaN(parsed.getTime())) {
     const day = String(parsed.getDate()).padStart(2, "0");
     const month = String(parsed.getMonth() + 1).padStart(2, "0");
-    return `${day}-${month}-${parsed.getFullYear()}`;
+    return `${month}-${day}-${parsed.getFullYear()}`;
   }
 
   return trimmed;
@@ -61,7 +63,7 @@ export default function EditChildPaymentPage({ children = [], updateChildPayment
 
   const paymentHistory = useMemo(() => {
     return Array.isArray(child?.paymentInfo?.paymentHistory)
-      ? child.paymentInfo.paymentHistory
+      ? sortPaymentHistory(child.paymentInfo.paymentHistory)
       : [];
   }, [child?.paymentInfo?.paymentHistory]);
 
@@ -85,7 +87,7 @@ export default function EditChildPaymentPage({ children = [], updateChildPayment
   function validateField(name, value) {
     const trimmed = String(value).trim();
     if (name === "dueOn" && trimmed && (!DATE_PATTERN.test(trimmed) || parseDateInput(trimmed) === null)) {
-      return "Use a valid date in the format 00-00-0000.";
+      return "Use a valid date in the format MM-DD-YYYY.";
     }
     if (name === "amountDue" && (!MONEY_PATTERN.test(trimmed) || Number(trimmed) < 0)) {
       return "Enter a valid dollar amount (e.g. 150.00).";
@@ -147,10 +149,10 @@ export default function EditChildPaymentPage({ children = [], updateChildPayment
             value={paymentInfo.dueOn}
             onChange={handleChange}
             onBlur={handleBlur}
-            placeholder="00-00-0000"
+            placeholder="MM-DD-YYYY"
             aria-invalid={errors.dueOn ? "true" : "false"}
           />
-          <p className={styles.fieldHint}>Use the format 00-00-0000.</p>
+          <p className={styles.fieldHint}>Use the format MM-DD-YYYY.</p>
           {errors.dueOn && <p className={styles.fieldError}>{errors.dueOn}</p>}
         </div>
 

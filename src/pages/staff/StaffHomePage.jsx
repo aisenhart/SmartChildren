@@ -1,7 +1,9 @@
-import { Link } from "react-router-dom";
+import { attendanceCounts, formatDate, localDate } from "../../helpers/attendance";
 import styles from "./StaffHomePage.module.css";
 
-export default function StaffHomePage({ users, requests, children = [] }) {
+export default function StaffHomePage({ requests, children = [] }) {
+  const today = localDate();
+  const attendance = attendanceCounts(children, today);
   const enrolledChildren = children.filter((child) => !child.isArchived).length;
   const pendingRequests = requests.filter((request) => request.status === "Pending").length;
 
@@ -9,12 +11,12 @@ export default function StaffHomePage({ users, requests, children = [] }) {
     <div className={styles.page}>
       <h1 className={styles.brand}>Welcome, Staff</h1>
       <p className={styles.intro}>
-        Review and manage child enrollments, attendance and payments for Smart Children.
+        A quick look at attendance and enrollment for Smart Children.
       </p>
 
       <section className={styles.metricsGrid} aria-label="Staff dashboard summary">
         <div className={styles.metricCard}>
-          <div className={`${styles.iconWrapper} ${styles.bgBlue}`}>
+          <div className={`${styles.iconWrapper} ${styles.bgBlue}`} aria-hidden="true">
             <span className="material-symbols-outlined">group</span>
           </div>
           <div className={styles.metricContent}>
@@ -24,7 +26,7 @@ export default function StaffHomePage({ users, requests, children = [] }) {
         </div>
 
         <div className={styles.metricCard}>
-          <div className={`${styles.iconWrapper} ${styles.bgAmber}`}>
+          <div className={`${styles.iconWrapper} ${styles.bgAmber}`} aria-hidden="true">
             <span className="material-symbols-outlined">pending_actions</span>
           </div>
           <div className={styles.metricContent}>
@@ -34,23 +36,26 @@ export default function StaffHomePage({ users, requests, children = [] }) {
         </div>
       </section>
 
-      <div className={styles.modulesGrid}>
-        <section className={styles.panel}>
-          <div className={styles.panelHeader}>
-            <span className="material-symbols-outlined">folder_open</span>
-            <h2>Child Directory</h2>
+      <section className={styles.panel} aria-labelledby="today-heading">
+        <div className={styles.panelHeader}>
+          <h2 id="today-heading">Today's attendance</h2>
+          <p>{formatDate(today)}</p>
+        </div>
+        <dl className={styles.attendanceCounts}>
+          <div>
+            <dt>Checked in now</dt>
+            <dd className={styles.checkedIn}>{attendance.in}</dd>
           </div>
-          <p className={styles.panelDescription}>
-            Review child profiles, search the directory, and view detailed enrollment information.
-          </p>
-          <div className={styles.panelFooter}>
-            <Link className={styles.primaryButton} to="/staff/directory">
-              Browse directory
-              <span className="material-symbols-outlined">arrow_forward</span>
-            </Link>
+          <div>
+            <dt>Checked out</dt>
+            <dd>{attendance.out}</dd>
           </div>
-        </section>
-      </div>
+          <div>
+            <dt>Not checked in</dt>
+            <dd>{attendance["not-in"]}</dd>
+          </div>
+        </dl>
+      </section>
     </div>
   );
 }

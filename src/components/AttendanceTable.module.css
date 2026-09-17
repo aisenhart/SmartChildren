@@ -51,7 +51,7 @@
   white-space: nowrap;
 }
 
-.childName span {
+.childName span, .caretaker {
   display: block;
   margin-top: 6px;
   font-weight: 400;

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
+import { sortPaymentHistory } from "../../helpers/payments";
 import styles from "../users/Users.module.css";
 
 const DATE_PATTERN = /^\d{2}-\d{2}-\d{4}$/;
@@ -9,7 +10,7 @@ function formatDateForInput(date = new Date()) {
   const day = String(date.getDate()).padStart(2, "0");
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const year = date.getFullYear();
-  return `${day}-${month}-${year}`;
+  return `${month}-${day}-${year}`;
 }
 
 function parseDateInput(value) {
@@ -17,7 +18,7 @@ function parseDateInput(value) {
     return null;
   }
 
-  const [day, month, year] = value.split("-").map(Number);
+  const [month, day, year] = value.split("-").map(Number);
   const parsed = new Date(year, month - 1, day);
 
   if (
@@ -37,17 +38,14 @@ function formatDateDisplay(dateStr) {
 
   const trimmed = String(dateStr).trim();
 
-  if (/^\d{2}-\d{2}-\d{4}$/.test(trimmed)) {
-    return trimmed;
-  }
-
-  if (/^\d{2}\/\d{2}\/\d{4}$/.test(trimmed)) {
-    return trimmed.replace(/\//g, "-");
+  if (/^\d{2}[-/]\d{2}[-/]\d{4}$/.test(trimmed)) {
+    const [month, day, year] = trimmed.split(/[-/]/);
+    return Number(month) > 12 ? `${day}-${month}-${year}` : `${month}-${day}-${year}`;
   }
 
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
     const [year, month, day] = trimmed.split("-");
-    return `${day}-${month}-${year}`;
+    return `${month}-${day}-${year}`;
   }
 
   const parsed = new Date(trimmed);
@@ -55,7 +53,7 @@ function formatDateDisplay(dateStr) {
     const day = String(parsed.getDate()).padStart(2, "0");
     const month = String(parsed.getMonth() + 1).padStart(2, "0");
     const year = parsed.getFullYear();
-    return `${day}-${month}-${year}`;
+    return `${month}-${day}-${year}`;
   }
 
   return trimmed;
@@ -73,9 +71,10 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
         amountPaid: "",
     });
     const [paymentErrors, setPaymentErrors] = useState({});
+    const [paymentSuccess, setPaymentSuccess] = useState("");
 
     const paymentHistory = Array.isArray(child?.paymentInfo?.paymentHistory)
-        ? child.paymentInfo.paymentHistory
+        ? sortPaymentHistory(child.paymentInfo.paymentHistory)
         : [];
 
     const totalPaid = useMemo(
@@ -105,15 +104,18 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
     const additionalCaretakers = Array.isArray(child.additionalCaretakers)
         ? child.additionalCaretakers
         : [];
+    const caretakerNames = [caretaker, ...additionalCaretakers]
+        .map((person) => (person.fullName || [person.firstName, person.lastName].filter(Boolean).join(" ")).trim())
+        .filter(Boolean);
 
     function validatePaymentField(field, value) {
         const trimmedValue = value.trim();
 
         if (field === "date" && (!DATE_PATTERN.test(trimmedValue) || parseDateInput(trimmedValue) === null)) {
-            return "Use a valid date in the format 00-00-0000.";
+            return "Use a valid date in the format MM-DD-YYYY.";
         }
-        if (field === "paidBy" && !trimmedValue) {
-            return "Enter paid by field.";
+        if (field === "paidBy" && !caretakerNames.includes(trimmedValue)) {
+            return "Select one of this child's caretakers.";
         }
         if (field === "amountPaid") {
             const amountPaid = Number(trimmedValue);
@@ -130,11 +132,12 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
 
     function handleNewPaymentChange(event) {
         const { name, value } = event.target;
+        setPaymentSuccess("");
         setNewPayment((current) => ({
             ...current,
             [name]: value,
         }));
-        setPaymentErrors((current) => ({ ...current, [name]: "" }));
+        setPaymentErrors((current) => ({ ...current, [name]: "", submit: "" }));
     }
 
     function handlePaymentBlur(event) {
@@ -147,6 +150,7 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
 
     function handleAddPayment(event) {
         event.preventDefault();
+        setPaymentSuccess("");
         const nextErrors = {
             date: validatePaymentField("date", newPayment.date),
             paidBy: validatePaymentField("paidBy", newPayment.paidBy),
@@ -162,12 +166,15 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
         const trimmedPaidBy = newPayment.paidBy.trim();
         const amountPaid = Number(newPayment.amountPaid.trim());
 
-        if (typeof addChildPaymentRecord === "function") {
+        try {
             addChildPaymentRecord(child.firstName, child.lastName, {
                 paidOn: trimmedDate,
                 paidBy: trimmedPaidBy,
                 amountPaid,
             });
+        } catch {
+            setPaymentErrors({ submit: "Payment could not be saved. Please try again." });
+            return;
         }
 
         setNewPayment({
@@ -176,6 +183,7 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
             amountPaid: "",
         });
         setPaymentErrors({});
+        setPaymentSuccess("Payment record added successfully.");
     }
 
     const projectedRemaining = Number(newPayment.amountPaid || 0)
@@ -255,27 +263,30 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
                                         value={newPayment.date}
                                         onChange={handleNewPaymentChange}
                                         onBlur={handlePaymentBlur}
-                                        placeholder="00-00-0000"
+                                        placeholder="MM-DD-YYYY"
                                         aria-invalid={paymentErrors.date ? "true" : "false"}
                                         required
                                     />
-                                    <p className={styles.fieldHint}>Use the format 00-00-0000.</p>
+                                    <p className={styles.fieldHint}>Use the format MM-DD-YYYY.</p>
                                     {paymentErrors.date && <p className={styles.fieldError}>{paymentErrors.date}</p>}
                                 </div>
 
                                 <div className={styles.field}>
                                     <label htmlFor="paymentPaidBy">Paid by*</label>
-                                    <input
+                                    <select
                                         id="paymentPaidBy"
                                         name="paidBy"
-                                        type="text"
                                         value={newPayment.paidBy}
                                         onChange={handleNewPaymentChange}
                                         onBlur={handlePaymentBlur}
-                                        placeholder="Primary caretaker"
                                         aria-invalid={paymentErrors.paidBy ? "true" : "false"}
                                         required
-                                    />
+                                    >
+                                        <option value="">Select a caretaker</option>
+                                        {caretakerNames.map((name, index) => (
+                                            <option key={`${name}-${index}`} value={name}>{name}</option>
+                                        ))}
+                                    </select>
                                     {paymentErrors.paidBy && <p className={styles.fieldError}>{paymentErrors.paidBy}</p>}
                                 </div>
 
@@ -306,6 +317,8 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
                                 <div className={styles.actions}>
                                     <button className={styles.saveButton} type="submit">Add payment record</button>
                                 </div>
+                                {paymentErrors.submit && <p className={styles.error} role="alert">{paymentErrors.submit}</p>}
+                                {paymentSuccess && <p className={styles.success} role="status">{paymentSuccess}</p>}
                             </form>
                         </div>
 

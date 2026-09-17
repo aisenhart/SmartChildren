@@ -2,7 +2,6 @@ import { useState } from "react";
 import { sampleChildren } from "../data/sampleChildren";
 import { recordVisit } from "../helpers/attendance";
 
-// ponytail: reset temporary demo data on schema changes; migrate when data must be kept.
 const STORAGE_KEY = "smart-children-directory-v2";
 
 function createPaymentId() {
@@ -210,8 +209,8 @@ export default function useChildren() {
       return { ...child, paymentInfo: nextPaymentInfo };
     });
 
-    setChildren(updatedChildren);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedChildren));
+    setChildren(updatedChildren);
     return addedRecord;
   }
 

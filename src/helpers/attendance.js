@@ -48,6 +48,31 @@ export function attendanceStatus(visits, date) {
   return stillHere ? "in" : "out";
 }
 
+export function attendanceCounts(children, date = localDate(), now = new Date()) {
+  const counts = { in: 0, out: 0, "not-in": 0 };
+  for (const child of children) {
+    const visits = visitsForDate(child.attendanceRecords, date, now);
+    if (child.isArchived && visits.length === 0) continue;
+    counts[attendanceStatus(visits, date)] += 1;
+  }
+  return counts;
+}
+
+export function pastAttendance(children, date = "", now = new Date()) {
+  const today = localDate(now);
+  if (date && date >= today) return [];
+
+  return children.flatMap((child) => {
+    const visits = date
+      ? visitsForDate(child.attendanceRecords, date, now)
+      : child.attendanceRecords;
+
+    return visits
+      .filter((visit) => localDate(visit.droppedOffAt) < today)
+      .map((visit) => ({ child, visit }));
+  }).sort((a, b) => Date.parse(b.visit.droppedOffAt) - Date.parse(a.visit.droppedOffAt));
+}
+
 export function recordVisit(children, { childId, caretaker, action, date }, now = new Date()) {
   const child = children.find((item) => item.childId === childId);
   if (!child || (child.isArchived && action !== "out")) throw new Error("This child is not currently enrolled.");

@@ -35,8 +35,14 @@ export default function AttendanceTable({ rows, date, onAction }) {
                 <td>
                   <span className={`${styles.badge} ${styles[status]}`}>{attendanceLabels[status]}</span>
                 </td>
-                <td>{formatTime(latestVisit?.droppedOffAt, date)}</td>
-                <td>{formatTime(latestVisit?.pickedUpAt, date)}</td>
+                <td>
+                  {formatTime(latestVisit?.droppedOffAt, date)}
+                  <span className={styles.caretaker}>{latestVisit?.droppedOffBy?.firstName} {latestVisit?.droppedOffBy?.lastName}</span>
+                </td>
+                <td>
+                  {formatTime(latestVisit?.pickedUpAt, date)}
+                  <span className={styles.caretaker}>{latestVisit?.pickedUpBy?.firstName} {latestVisit?.pickedUpBy?.lastName}</span>
+                </td>
                 <td>
                   {(!child.isArchived || isCheckedIn) && (
                     <button
