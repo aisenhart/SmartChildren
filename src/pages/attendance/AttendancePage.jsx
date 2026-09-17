@@ -6,7 +6,7 @@ import { attendanceStatus, formatDate, localDate, visitsForDate } from "../../he
 import styles from "./Attendance.module.css";
 import tableStyles from "../../components/AttendanceTable.module.css";
 
-export default function AttendancePage({ children, storageError, reloadAttendance, recordAttendance }) {
+export default function AttendancePage({ children, recordAttendance }) {
   const today = localDate();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
@@ -24,13 +24,13 @@ export default function AttendancePage({ children, storageError, reloadAttendanc
     const name = `${row.child.firstName} ${row.child.lastName}`.toLowerCase();
     const matchesName = name.includes(query);
     const matchesStatus = status === "all" || row.status === status;
-    const showChild = row.child.status === "Active" || row.visits.length > 0;
+    const showChild = !row.child.isArchived || row.visits.length > 0;
     return matchesName && matchesStatus && showChild;
   });
   rows.sort((a, b) =>
     a.child.lastName.localeCompare(b.child.lastName) ||
     a.child.firstName.localeCompare(b.child.firstName) ||
-    a.child.dob.localeCompare(b.child.dob)
+    a.child.dateOfBirth.localeCompare(b.child.dateOfBirth)
   );
 
   const totalPages = Math.ceil(rows.length / 5) || 1;
@@ -69,47 +69,37 @@ export default function AttendancePage({ children, storageError, reloadAttendanc
           </select>
         </label>
       </div>
-      {storageError && (
-        <div className={styles.error} role="alert">
-          <p>{storageError}</p>
-          <button type="button" onClick={reloadAttendance}>Retry loading</button>
-        </div>
-      )}
-      {!storageError && (
-        <>
-          <div className={styles.summary}>
-            <p role="status">{rows.length} {rows.length === 1 ? "child" : "children"} found</p>
-            <p>Today · {formatDate(today)}</p>
+      <div className={styles.summary}>
+        <p role="status">{rows.length} {rows.length === 1 ? "child" : "children"} found</p>
+        <p>Today · {formatDate(today)}</p>
+      </div>
+      {success && <p className={styles.success} role="status">{success}</p>}
+      <section className={tableStyles.panel} aria-label="Attendance results">
+        {rows.length ? (
+          <>
+            <AttendanceTable
+              rows={rows.slice((page - 1) * 5, page * 5)}
+              date={today}
+              onAction={(child, action) => {
+                setSuccess("");
+                setPendingAction({ child, action, date: localDate() });
+              }}
+            />
+            <AttendancePagination total={rows.length} page={page} onPageChange={setCurrentPage} />
+          </>
+        ) : (
+          <div className={styles.empty}>
+            <h2>No matching children</h2>
+            <p>Try a different name or choose another status.</p>
+            <button type="button" onClick={() => {
+              setSearch("");
+              setStatus("all");
+              setCurrentPage(1);
+              setSuccess("");
+            }}>Clear filters</button>
           </div>
-          {success && <p className={styles.success} role="status">{success}</p>}
-          <section className={tableStyles.panel} aria-label="Attendance results">
-            {rows.length ? (
-              <>
-                <AttendanceTable
-                  rows={rows.slice((page - 1) * 5, page * 5)}
-                  date={today}
-                  onAction={(child, action) => {
-                    setSuccess("");
-                    setPendingAction({ child, action, date: localDate() });
-                  }}
-                />
-                <AttendancePagination total={rows.length} page={page} onPageChange={setCurrentPage} />
-              </>
-            ) : (
-              <div className={styles.empty}>
-                <h2>No matching children</h2>
-                <p>Try a different name or choose another status.</p>
-                <button type="button" onClick={() => {
-                  setSearch("");
-                  setStatus("all");
-                  setCurrentPage(1);
-                  setSuccess("");
-                }}>Clear filters</button>
-              </div>
-            )}
-          </section>
-        </>
-      )}
+        )}
+      </section>
       {pendingAction && (
         <AttendanceDialog
           {...pendingAction}

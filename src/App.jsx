@@ -13,18 +13,32 @@ function App() {
     return sessionStorage.getItem("smart-children-login") === "verified";
   });
 
-  // Persist admin password state
+  // Persist admin & staff password state
   const [adminPassword, setAdminPassword] = useState(() => {
     return localStorage.getItem("adminPassword") || "admin123";
   });
+  const [staffPassword, setStaffPassword] = useState(() => {
+    return localStorage.getItem("staffPassword") || "staff123";
+  });
 
-  function handlePasswordChange(currentInput, newPassword) {
-    if (currentInput !== adminPassword) {
-      return false;
+  function handlePasswordChange(currentInput, newPassword, targetRole) {
+    const activeRole = targetRole || userRole;
+    
+    if (activeRole === "Administrator") {
+      if (currentInput !== adminPassword) return false;
+      localStorage.setItem("adminPassword", newPassword);
+      setAdminPassword(newPassword);
+      return true;
     }
-    localStorage.setItem("adminPassword", newPassword);
-    setAdminPassword(newPassword);
-    return true;
+
+    if (activeRole === "Staff") {
+      if (currentInput !== staffPassword) return false;
+      localStorage.setItem("staffPassword", newPassword);
+      setStaffPassword(newPassword);
+      return true;
+    }
+
+    return false;
   }
 
   function logIn(role) {
@@ -38,6 +52,7 @@ function App() {
   function logOut() {
     sessionStorage.removeItem("smart-children-login");
     sessionStorage.removeItem("smart-children-role");
+    setUserRole("");
     setLoggedIn(false);
     navigate("/login");
   }
@@ -51,17 +66,35 @@ function App() {
 
       <Route
         path="/login"
-        element={loggedIn ? <Navigate to={userRole === "Administrator" ? "/admin" : "/staff"} replace /> : <LoginPage logIn={logIn} adminPassword={adminPassword} />}
+        element={
+          loggedIn ? (
+            <Navigate to={userRole === "Administrator" ? "/admin" : "/staff"} replace />
+          ) : (
+            <LoginPage logIn={logIn} adminPassword={adminPassword} staffPassword={staffPassword} />
+          )
+        }
       />
 
       <Route
         path="/admin/*"
-        element={loggedIn && userRole === "Administrator" ? <AdminPortal logOut={logOut} onChangePassword={handlePasswordChange} /> : <Navigate to={loggedIn ? "/staff" : "/login"} replace />}
+        element={
+          loggedIn && userRole === "Administrator" ? (
+            <AdminPortal logOut={logOut} onChangePassword={handlePasswordChange} />
+          ) : (
+            <Navigate to={loggedIn ? "/staff" : "/login"} replace />
+          )
+        }
       />
 
       <Route
         path="/staff/*"
-        element={loggedIn && userRole === "Staff" ? <StaffPortal logOut={logOut} onChangePassword={handlePasswordChange} /> : <Navigate to={loggedIn ? "/admin" : "/login"} replace />}
+        element={
+          loggedIn && userRole === "Staff" ? (
+            <StaffPortal logOut={logOut} onChangePassword={handlePasswordChange} />
+          ) : (
+            <Navigate to={loggedIn ? "/admin" : "/login"} replace />
+          )
+        }
       />
 
       <Route

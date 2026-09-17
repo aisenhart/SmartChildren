@@ -57,19 +57,10 @@
   margin: 0;
 }
 
-.error, .success {
+.success {
   margin: 16px 0;
   padding: 14px 16px;
   border-radius: 8px;
-}
-
-.error {
-  color: #8e2c22;
-  background: #fff0ed;
-}
-
-.error p {
-  margin-bottom: 12px;
 }
 
 .success {

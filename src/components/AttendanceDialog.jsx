@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { authorizedCaretakers, formatDOB } from "../helpers/attendance";
+import { authorizedCaretakers } from "../helpers/attendance";
 import styles from "./AttendanceDialog.module.css";
 
 export default function AttendanceDialog({ child, action, date, onRecord, onClose, onSuccess }) {
@@ -46,9 +46,7 @@ export default function AttendanceDialog({ child, action, date, onRecord, onClos
     const caretaker = caretakers.find((person) => `${person.firstName} ${person.lastName}` === caretakerName);
     try {
       onRecord({
-        firstName: child.firstName,
-        lastName: child.lastName,
-        dob: child.dob,
+        childId: child.childId,
         caretaker,
         action,
         date,
@@ -71,7 +69,7 @@ export default function AttendanceDialog({ child, action, date, onRecord, onClos
     >
       <form onSubmit={submit} noValidate>
         <h2 id="attendance-dialog-title">{verb} {name}</h2>
-        <p className={styles.dob}>DOB: {formatDOB(child.dob)}</p>
+        <p className={styles.dob}>DOB: {child.dateOfBirth}</p>
         <p id="attendance-dialog-description">
           Select the authorized caretaker {action === "in" ? "dropping off" : "picking up"} this child.
           The current date and time will be recorded when you confirm.

@@ -214,24 +214,24 @@ export default function RequestTable({
               onClick={() => setCurrentPage((prev) => prev - 1)}
               disabled={safeCurrentPage === 1}
               aria-label="Previous page">
-              <span class="material-symbols-outlined">
+              <span className="material-symbols-outlined">
                 chevron_left
               </span>
             </button>
 
             {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-              <span className={styles.pageNumber}>
+              <span className={styles.pageNumber} key={page}>
                 Page {page}
               </span>
             ))}
 
             <button
               type="button"
-              class={styles.iconButton}
+              className={styles.iconButton}
               onClick={() => setCurrentPage((prev) => prev + 1)}
               disabled={safeCurrentPage === totalPages}
               aria-label="Next page">
-              <span class="material-symbols-outlined">
+              <span className="material-symbols-outlined">
                 chevron_right
               </span>
             </button>

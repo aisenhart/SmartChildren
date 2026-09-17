@@ -1,4 +1,4 @@
-import { formatDate, formatDOB, formatTime } from "../helpers/attendance";
+import { formatDate, formatTime } from "../helpers/attendance";
 import styles from "./AttendanceTable.module.css";
 
 export const attendanceLabels = {
@@ -28,9 +28,9 @@ export default function AttendanceTable({ rows, date, onAction }) {
             const isCheckedIn = child.attendanceRecords.some((visit) => !visit.pickedUpAt);
 
             return (
-              <tr key={`${name} ${child.dob}`}>
+              <tr key={child.childId}>
                 <th scope="row" className={styles.childName}>
-                  {name}<span>DOB: {formatDOB(child.dob)}</span>
+                  {name}<span>DOB: {child.dateOfBirth}</span>
                 </th>
                 <td>
                   <span className={`${styles.badge} ${styles[status]}`}>{attendanceLabels[status]}</span>
@@ -38,7 +38,7 @@ export default function AttendanceTable({ rows, date, onAction }) {
                 <td>{formatTime(latestVisit?.droppedOffAt, date)}</td>
                 <td>{formatTime(latestVisit?.pickedUpAt, date)}</td>
                 <td>
-                  {child.status === "Active" && (
+                  {(!child.isArchived || isCheckedIn) && (
                     <button
                       type="button"
                       className={isCheckedIn ? styles.checkOut : styles.checkIn}

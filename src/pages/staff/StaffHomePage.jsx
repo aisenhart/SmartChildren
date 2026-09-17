@@ -1,40 +1,56 @@
+import { Link } from "react-router-dom";
 import styles from "./StaffHomePage.module.css";
 
-export default function StaffHomePage({ users, requests }) {
-  const activeUsers = users.filter((user) => !user.isArchived);
-  const pendingRequests = requests.filter((request) => request.status === "Pending");
+export default function StaffHomePage({ users, requests, children = [] }) {
+  const enrolledChildren = children.filter((child) => !child.isArchived).length;
+  const pendingRequests = requests.filter((request) => request.status === "Pending").length;
 
   return (
     <div className={styles.page}>
-      <h1>Welcome, Staff</h1>
+      <h1 className={styles.brand}>Welcome, Staff</h1>
       <p className={styles.intro}>
-        View the latest account activity and stay connected to the Smart Children team.
+        Review and manage child enrollments, attendance and payments for Smart Children.
       </p>
 
-      <section className={styles.metrics} aria-label="Staff dashboard summary">
-        <div className={styles.metric}>
-          <span className="material-symbols-outlined">group</span>
-          <div>
-            <strong>{activeUsers.length}</strong>
-            <span>Active users</span>
+      <section className={styles.metricsGrid} aria-label="Staff dashboard summary">
+        <div className={styles.metricCard}>
+          <div className={`${styles.iconWrapper} ${styles.bgBlue}`}>
+            <span className="material-symbols-outlined">group</span>
+          </div>
+          <div className={styles.metricContent}>
+            <span className={styles.metricLabel}>Enrolled children</span>
+            <span className={styles.metricValue}>{enrolledChildren}</span>
           </div>
         </div>
-        <div className={styles.metric}>
-          <span className="material-symbols-outlined">pending_actions</span>
-          <div>
-            <strong>{pendingRequests.length}</strong>
-            <span>Pending requests</span>
+
+        <div className={styles.metricCard}>
+          <div className={`${styles.iconWrapper} ${styles.bgAmber}`}>
+            <span className="material-symbols-outlined">pending_actions</span>
+          </div>
+          <div className={styles.metricContent}>
+            <span className={styles.metricLabel}>Pending requests</span>
+            <span className={styles.metricValue}>{pendingRequests}</span>
           </div>
         </div>
       </section>
 
-      <section className={styles.panel}>
-        <span className="material-symbols-outlined">task_alt</span>
-        <div>
-          <h2>Staff workspace</h2>
-          <p>Your account is ready. Use this dashboard to keep track of the current workspace summary.</p>
-        </div>
-      </section>
+      <div className={styles.modulesGrid}>
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}>
+            <span className="material-symbols-outlined">folder_open</span>
+            <h2>Child Directory</h2>
+          </div>
+          <p className={styles.panelDescription}>
+            Review child profiles, search the directory, and view detailed enrollment information.
+          </p>
+          <div className={styles.panelFooter}>
+            <Link className={styles.primaryButton} to="/staff/directory">
+              Browse directory
+              <span className="material-symbols-outlined">arrow_forward</span>
+            </Link>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
