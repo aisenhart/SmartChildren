@@ -10,11 +10,12 @@ import StaffHomePage from "../pages/staff/StaffHomePage";
 import useRequests from "../hooks/useRequests";
 import useUsers from "../hooks/useUsers";
 import useChildren from "../hooks/useChildren";
+import AttendancePage from "../pages/attendance/AttendancePage";
 
 export default function StaffPortal({ logOut, onChangePassword }) {
   const { users } = useUsers();
   const { requests, updateRequestStatus } = useRequests("child");
-  const { children, addChild, removeChild, updateChildPaymentInfo, addChildPaymentRecord } = useChildren();
+  const { children, addChild, removeChild, updateChildPaymentInfo, addChildPaymentRecord, recordAttendance } = useChildren();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   return (
@@ -31,6 +32,7 @@ export default function StaffPortal({ logOut, onChangePassword }) {
       <main>
         <Routes>
           <Route index element={<StaffHomePage users={users} requests={requests} children={children} />} />
+          <Route path="attendance" element={<AttendancePage children={children} recordAttendance={recordAttendance} />} />
           <Route path="directory" element={<ChildrenPage children={children} />} />
           <Route path="directory/:firstName/:lastName" element={<ChildrenProfilePage children={children} addChildPaymentRecord={addChildPaymentRecord} />} />
           <Route path="directory/:firstName/:lastName/payment" element={<EditChildPaymentPage children={children} updateChildPaymentInfo={updateChildPaymentInfo} addChildPaymentRecord={addChildPaymentRecord} />} />

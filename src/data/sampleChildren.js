@@ -52,12 +52,10 @@ export const sampleChildren = [
     },
     attendanceRecords: [
       {
-        id: "att-001",
-        date: "09-14-2026",
-        dropOffTime: "08:15 AM",
-        droppedOffBy: "Jordan Rivera",
-        pickUpTime: "05:30 PM",
-        pickedUpBy: "Maria Rivera",
+        droppedOffAt: "2026-09-14T08:15:00-05:00",
+        droppedOffBy: { firstName: "Jordan", lastName: "Rivera" },
+        pickedUpAt: "2026-09-14T17:30:00-05:00",
+        pickedUpBy: { firstName: "Maria", lastName: "Rivera" },
       },
     ],
   },

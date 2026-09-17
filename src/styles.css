@@ -75,3 +75,7 @@ select {
 }
 
 select { color: inherit; background: #ffffff; }
+
+@media (max-width: 768px) {
+  .app-layout { grid-template-columns: minmax(0, 1fr); }
+}

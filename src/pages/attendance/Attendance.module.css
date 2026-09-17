@@ -1,0 +1,103 @@
+/* Match the warm colors and table layout used by the other pages. */
+.page {
+  min-width: 0;
+  padding: 20px;
+  color: #2d2825;
+}
+
+.title {
+  margin: 0 10px 8px;
+  font-family: "Homemade Apple", cursive;
+  font-size: 2.5rem;
+  font-style: normal;
+  overflow-wrap: anywhere;
+}
+
+.description {
+  margin: 0 0 28px;
+  color: #655e58;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.filters label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.filters input, .filters select {
+  background: #ffffff;
+  color: #2d2825;
+}
+
+.filters .search {
+  flex: 1;
+  min-width: 220px;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 20px 0 12px;
+  color: #655e58;
+  font-size: 0.875rem;
+}
+
+.summary p {
+  margin: 0;
+}
+
+.success {
+  margin: 16px 0;
+  padding: 14px 16px;
+  border-radius: 8px;
+}
+
+.success {
+  color: #315e45;
+  background: #edf8f1;
+}
+
+.empty {
+  padding: 40px 24px;
+  text-align: center;
+}
+
+.empty h2 {
+  font-size: 1.125rem;
+}
+
+.empty p {
+  color: #655e58;
+}
+
+@media (max-width: 768px) {
+  .page {
+    padding: 24px 16px;
+  }
+
+  .title {
+    margin-left: 0;
+    font-size: 2rem;
+  }
+
+  .filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .filters .search {
+    min-width: 0;
+  }
+}

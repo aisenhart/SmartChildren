@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { sampleChildren } from "../data/sampleChildren";
+import { recordVisit } from "../helpers/attendance";
 
-const STORAGE_KEY = "smart-children-directory-v1";
+// ponytail: reset temporary demo data on schema changes; migrate when data must be kept.
+const STORAGE_KEY = "smart-children-directory-v2";
 
 function createPaymentId() {
   return typeof crypto !== "undefined" && crypto.randomUUID
@@ -71,6 +73,7 @@ function normalizeChild(child) {
     dateOfBirth: child.dateOfBirth || child.dob || "",
     primaryCaretaker,
     additionalCaretakers: child.additionalCaretakers || child.otherCaretakers || [],
+    attendanceRecords: child.attendanceRecords || [],
     paymentInfo: normalizedPaymentInfo,
     isArchived: child.isArchived ?? false,
   };
@@ -212,5 +215,15 @@ export default function useChildren() {
     return addedRecord;
   }
 
-  return { children, addChild, removeChild, updateChildPaymentInfo, addChildPaymentRecord };
+  function recordAttendance(input) {
+    const updatedChildren = recordVisit(children, input);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedChildren));
+    } catch {
+      throw new Error("Attendance could not be saved. Check that browser storage is available, then try again. Nothing was recorded.");
+    }
+    setChildren(updatedChildren);
+  }
+
+  return { children, addChild, removeChild, updateChildPaymentInfo, addChildPaymentRecord, recordAttendance };
 }

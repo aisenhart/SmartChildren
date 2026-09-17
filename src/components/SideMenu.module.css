@@ -85,3 +85,15 @@
   object-position: center;
   border-radius: 10px;
 }
+
+@media (max-width: 768px) {
+  .sideNav { position: static; height: auto; padding: 16px; }
+  .sideNav > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .brandMark { width: 44px; height: 44px; margin: 0; }
+  .brand { width: auto; font-size: 1rem; }
+  .sideNav p { width: 100%; margin: 4px 0 0; }
+  .nav { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+  .navLink { width: auto; white-space: nowrap; }
+  .password { margin-top: 16px; }
+  .password, .signOut { align-self: flex-start; white-space: nowrap; }
+}

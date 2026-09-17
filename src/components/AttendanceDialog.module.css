@@ -1,0 +1,72 @@
+.dialog {
+  width: min(460px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 28px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  color: #2d2825;
+  background: #ffffff;
+}
+
+.dialog::backdrop {
+  background: rgb(15 23 42 / 40%);
+}
+
+.dialog h2 {
+  margin: 0 0 8px;
+  font-size: 1.3rem;
+  font-style: normal;
+  overflow-wrap: anywhere;
+}
+
+.dob {
+  color: #655e58;
+  font-size: 0.875rem;
+}
+
+.dialog label {
+  display: block;
+  margin: 20px 0 8px;
+  font-weight: 600;
+}
+
+.dialog select {
+  color: #2d2825;
+  background: #ffffff;
+}
+
+.error {
+  margin: 12px 0 0;
+  padding: 12px;
+  border-radius: 6px;
+  color: #8e2c22;
+  background: #fff0ed;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.actions button {
+  white-space: nowrap;
+}
+
+.confirm {
+  color: #ffffff;
+  background: #974332;
+  border-color: #974332;
+}
+
+.confirm:hover {
+  background: #7b3528;
+}
+
+@media (max-width: 375px) {
+  .dialog {
+    padding: 20px;
+  }
+
+}

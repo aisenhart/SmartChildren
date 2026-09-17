@@ -6,7 +6,7 @@ export default function useRequests(requestType = "account") {
   const isChildRequest = requestType === "child";
   const initialRequests = isChildRequest ? sampleChildRequests : sampleRequests;
   const storageKey = isChildRequest
-    ? "smart-children-child-requests-v1"
+    ? "smart-children-child-requests-v2"
     : "smart-children-requests-v1";
 
   const [requests, setRequests] = useState(() => {
