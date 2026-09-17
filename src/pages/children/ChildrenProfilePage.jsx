@@ -65,9 +65,13 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
     const child = children.find(
         (item) => item.firstName === firstName && item.lastName === lastName
     );
+    const primaryCaretaker = child?.primaryCaretaker || {};
+    const primaryCaretakerName = primaryCaretaker.fullName || [primaryCaretaker.firstName, primaryCaretaker.lastName]
+        .filter(Boolean)
+        .join(" ");
     const [newPayment, setNewPayment] = useState({
         date: formatDateForInput(),
-        paidBy: "",
+        paidBy: primaryCaretakerName,
         amountPaid: "",
     });
     const [paymentErrors, setPaymentErrors] = useState({});
@@ -97,16 +101,11 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
     }
 
     const fullName = `${child.firstName} ${child.lastName}`.trim();
-    const caretaker = child.primaryCaretaker || {};
-    const caretakerName = caretaker.fullName || [caretaker.firstName, caretaker.lastName]
-        .filter(Boolean)
-        .join(" ");
+    const caretaker = primaryCaretaker;
+    const caretakerName = primaryCaretakerName;
     const additionalCaretakers = Array.isArray(child.additionalCaretakers)
         ? child.additionalCaretakers
         : [];
-    const caretakerNames = [caretaker, ...additionalCaretakers]
-        .map((person) => (person.fullName || [person.firstName, person.lastName].filter(Boolean).join(" ")).trim())
-        .filter(Boolean);
 
     function validatePaymentField(field, value) {
         const trimmedValue = value.trim();
@@ -114,8 +113,8 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
         if (field === "date" && (!DATE_PATTERN.test(trimmedValue) || parseDateInput(trimmedValue) === null)) {
             return "Use a valid date in the format MM-DD-YYYY.";
         }
-        if (field === "paidBy" && !caretakerNames.includes(trimmedValue)) {
-            return "Select one of this child's caretakers.";
+        if (field === "paidBy" && trimmedValue !== primaryCaretakerName) {
+            return "The primary caretaker is required for payment records.";
         }
         if (field === "amountPaid") {
             const amountPaid = Number(trimmedValue);
@@ -179,7 +178,7 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
 
         setNewPayment({
             date: formatDateForInput(),
-            paidBy: "",
+            paidBy: primaryCaretakerName,
             amountPaid: "",
         });
         setPaymentErrors({});
@@ -273,20 +272,15 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
 
                                 <div className={styles.field}>
                                     <label htmlFor="paymentPaidBy">Paid by*</label>
-                                    <select
+                                    <input
                                         id="paymentPaidBy"
                                         name="paidBy"
                                         value={newPayment.paidBy}
-                                        onChange={handleNewPaymentChange}
-                                        onBlur={handlePaymentBlur}
+                                        type="text"
+                                        disabled
                                         aria-invalid={paymentErrors.paidBy ? "true" : "false"}
                                         required
-                                    >
-                                        <option value="">Select a caretaker</option>
-                                        {caretakerNames.map((name, index) => (
-                                            <option key={`${name}-${index}`} value={name}>{name}</option>
-                                        ))}
-                                    </select>
+                                    />
                                     {paymentErrors.paidBy && <p className={styles.fieldError}>{paymentErrors.paidBy}</p>}
                                 </div>
 
