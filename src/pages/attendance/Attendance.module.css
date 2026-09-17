@@ -51,7 +51,7 @@
 }
 
 .hint, .error {
-  margin: 8px 0 0;
+  margin: 8px 0 20px;
   font-size: 0.875rem;
 }
 
@@ -77,6 +77,11 @@
 .filters input, .filters select {
   background: #ffffff;
   color: #2d2825;
+}
+
+.filters button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .filters .search {
