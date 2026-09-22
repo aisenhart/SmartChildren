@@ -31,5 +31,16 @@ export default function useRequests(requestType = "account") {
     }
   }
 
-  return { requests, updateRequestStatus };
+  function addRequest(request) {
+    const nextRequest = {
+      ...request,
+      requestId: `request-${Date.now()}`,
+      requestDate: new Date().toISOString().slice(0, 10),
+    };
+    const updated = [...requests, nextRequest];
+    setRequests(updated);
+    localStorage.setItem(storageKey, JSON.stringify(updated));
+  }
+
+  return { requests, updateRequestStatus, addRequest };
 }

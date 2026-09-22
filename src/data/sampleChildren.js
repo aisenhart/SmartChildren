@@ -1,10 +1,12 @@
 export const sampleChildren = [
   {
     childId: "1",
+    primaryCaretakerId: "jrivera44",
     firstName: "Leo",
     lastName: "Rivera",
     dateOfBirth: "04-15-2022",
     primaryCaretaker: {
+      id: "jrivera44",
       firstName: "Jordan",
       lastName: "Rivera",
       email: "jordan.rivera@example.com",

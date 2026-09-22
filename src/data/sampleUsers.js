@@ -1,6 +1,7 @@
 // Fictional records for the frontend demo. Never include passwords here.
 export const sampleUsers = [
   {
+    id: "admin",
     username: "admin",
     role: "Administrator",
     isPrimaryCaretaker: false,
@@ -13,6 +14,7 @@ export const sampleUsers = [
   },
 
   {
+    id: "amorgan23",
     username: "amorgan23",
     role: "Staff",
     isPrimaryCaretaker: false,
@@ -25,6 +27,7 @@ export const sampleUsers = [
   },
 
   {
+    id: "jrivera44",
     username: "jrivera44",
     role: "Caretaker",
     isPrimaryCaretaker: true,
