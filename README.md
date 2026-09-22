@@ -14,6 +14,7 @@ Open the local URL shown by Vite. admin access details are displayed on the logi
 
 Sign in with `admin` / `admin123`, then enter the email demo code `123456`.
 Staff can sign in with `amorgan23` / `staff123`, then use the same email demo code.
+Caretakers can sign in with `jrivera44` / `caretaker123`, then use the same email demo code.
 
 ## Build it
 

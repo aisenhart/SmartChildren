@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { sampleChildren } from "../data/sampleChildren";
+import { sampleUsers } from "../data/sampleUsers";
 import { recordVisit } from "../helpers/attendance";
 
 const STORAGE_KEY = "smart-children-directory-v2";
@@ -47,6 +48,11 @@ function normalizeChild(child) {
     balanceToBePaid: Number(child.paymentInfo?.balanceToBePaid ?? 0),
     paymentHistory: [],
   };
+  const matchingCaretaker = sampleUsers.find((user) =>
+    user.role === "Caretaker" &&
+    ((user.email && user.email === primaryCaretaker.email) ||
+      (user.firstName === primaryCaretaker.firstName && user.lastName === primaryCaretaker.lastName))
+  );
 
   normalizedPaymentInfo.paymentHistory = Array.isArray(child.paymentInfo?.paymentHistory)
     ? child.paymentInfo.paymentHistory.map((entry) => normalizePaymentRecord(entry, child, normalizedPaymentInfo))
@@ -69,6 +75,7 @@ function normalizeChild(child) {
   return {
     ...child,
     childId: child.childId || child.requestId,
+    primaryCaretakerId: child.primaryCaretakerId || primaryCaretaker.id || matchingCaretaker?.id || "",
     dateOfBirth: child.dateOfBirth || child.dob || "",
     primaryCaretaker,
     additionalCaretakers: child.additionalCaretakers || child.otherCaretakers || [],
