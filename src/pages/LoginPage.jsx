@@ -1,6 +1,7 @@
 import { useState } from "react";
 import LoginForm from "../components/LoginForm";
 import TwoFactorForm from "../components/TwoFactorForm";
+import AccountRequestForm from "../components/AccountRequestForm";
 import { sampleUsers } from "../data/sampleUsers";
 import styles from "./LoginPage.module.css";
 
@@ -9,7 +10,8 @@ export default function LoginPage({ logIn, adminPassword, staffPassword, caretak
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [needsVerification, setNeedsVerification] = useState(false);
-  const [role, setRole] = useState("");
+  const [pendingUser, setPendingUser] = useState(null);
+  const [requestingAccount, setRequestingAccount] = useState(false);
 
   function handleLogin(event) {
     event.preventDefault();
@@ -30,7 +32,7 @@ export default function LoginPage({ logIn, adminPassword, staffPassword, caretak
       return;
     }
 
-    setRole(user.role);
+    setPendingUser(user);
     setPassword("");
     setMessage("");
     setNeedsVerification(true);
@@ -38,6 +40,7 @@ export default function LoginPage({ logIn, adminPassword, staffPassword, caretak
 
   function backToLogin() {
     setNeedsVerification(false);
+    setPendingUser(null);
   }
 
   return (
@@ -56,8 +59,10 @@ export default function LoginPage({ logIn, adminPassword, staffPassword, caretak
       </section>
 
       <section className={styles.loginFormArea}>
-        {needsVerification ? (
-          <TwoFactorForm username={username} onVerified={() => logIn(role, username)} onBack={backToLogin} />
+        {requestingAccount ? (
+          <AccountRequestForm onBack={() => setRequestingAccount(false)} />
+        ) : needsVerification ? (
+          <TwoFactorForm username={pendingUser.username} onVerified={() => logIn(pendingUser)} onBack={backToLogin} />
         ) : (
           <LoginForm
             message={message}
@@ -67,6 +72,11 @@ export default function LoginPage({ logIn, adminPassword, staffPassword, caretak
             password={password}
             username={username}
             autoFocus={Boolean(username)}
+            onRequestAccount={() => {
+              setPassword("");
+              setMessage("");
+              setRequestingAccount(true);
+            }}
           />
         )}
       </section>

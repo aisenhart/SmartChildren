@@ -12,7 +12,7 @@ import useUsers from "../hooks/useUsers";
 import useChildren from "../hooks/useChildren";
 import AttendancePage from "../pages/attendance/AttendancePage";
 
-export default function StaffPortal({ logOut, onChangePassword }) {
+export default function StaffPortal({ currentUser, logOut, onChangePassword }) {
   const { users } = useUsers();
   const { requests, updateRequestStatus } = useRequests("child");
   const { children, addChild, removeChild, updateChildPaymentInfo, addChildPaymentRecord, recordAttendance } = useChildren();
@@ -21,6 +21,7 @@ export default function StaffPortal({ logOut, onChangePassword }) {
   return (
     <div className="app-layout">
       <SideMenu
+        currentUser={currentUser}
         logOut={logOut}
         onOpenPasswordModal={() => setIsModalOpen(true)}
         role="Staff"

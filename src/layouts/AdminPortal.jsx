@@ -10,7 +10,7 @@ import useRequests from "../hooks/useRequests";
 import RequestsPage from "../pages/requests/RequestsPage";
 import ChangePasswordModal from "../components/ChangePasswordModal";
 
-export default function AdminPortal({ logOut, onChangePassword}) {
+export default function AdminPortal({ currentUser, logOut, onChangePassword}) {
   const { users, updateUser, storageError, addUser, removeUser } = useUsers();
   const { requests, updateRequestStatus } = useRequests("account");
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -37,7 +37,7 @@ export default function AdminPortal({ logOut, onChangePassword}) {
 
   return (
     <div className="app-layout">
-      <SideMenu logOut={logOut} onOpenPasswordModal={() => setIsModalOpen(true)} />
+      <SideMenu currentUser={currentUser} logOut={logOut} onOpenPasswordModal={() => setIsModalOpen(true)} />
       <ChangePasswordModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
