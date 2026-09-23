@@ -1,15 +1,22 @@
 import { useState } from "react";
 import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import AdminPortal from "./layouts/AdminPortal";
+import CaretakerPortal from "./layouts/CaretakerPortal";
 import StaffPortal from "./layouts/StaffPortal";
 import LoginPage from "./pages/LoginPage";
+
+function homePathForRole(role) {
+  if (role === "Administrator") return "/admin";
+  if (role === "Caretaker") return "/caretaker";
+  return "/staff";
+}
 
 function App() {
   const navigate = useNavigate();
   const [currentUser, setCurrentUser] = useState(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem("smart-children-user"));
-      return saved?.username && ["Administrator", "Staff"].includes(saved.role) ? saved : null;
+      return saved?.username && ["Administrator", "Staff", "Caretaker"].includes(saved.role) ? saved : null;
     } catch {
       return null;
     }
@@ -17,12 +24,15 @@ function App() {
   const userRole = currentUser?.role;
   const loggedIn = Boolean(currentUser);
 
-  // Persist admin & staff password state
+  // Persist role password state
   const [adminPassword, setAdminPassword] = useState(() => {
     return localStorage.getItem("adminPassword") || "admin123";
   });
   const [staffPassword, setStaffPassword] = useState(() => {
     return localStorage.getItem("staffPassword") || "staff123";
+  });
+  const [caretakerPassword, setCaretakerPassword] = useState(() => {
+    return localStorage.getItem("caretakerPassword") || "caretaker123";
   });
 
   function handlePasswordChange(currentInput, newPassword, targetRole) {
@@ -42,6 +52,13 @@ function App() {
       return true;
     }
 
+    if (activeRole === "Caretaker") {
+      if (currentInput !== caretakerPassword) return false;
+      localStorage.setItem("caretakerPassword", newPassword);
+      setCaretakerPassword(newPassword);
+      return true;
+    }
+
     return false;
   }
 
@@ -50,14 +67,16 @@ function App() {
     sessionStorage.setItem("smart-children-user", JSON.stringify(user));
     sessionStorage.setItem("smart-children-login", "verified");
     sessionStorage.setItem("smart-children-role", role);
+    sessionStorage.setItem("smart-children-username", username);
     setCurrentUser(user);
-    navigate(role === "Administrator" ? "/admin" : "/staff", { replace: true });
+    navigate(homePathForRole(role), { replace: true });
   }
 
   function logOut() {
     sessionStorage.removeItem("smart-children-login");
     sessionStorage.removeItem("smart-children-role");
     sessionStorage.removeItem("smart-children-user");
+    sessionStorage.removeItem("smart-children-username");
     setCurrentUser(null);
     navigate("/login");
   }
@@ -66,16 +85,21 @@ function App() {
     <Routes>
       <Route
         path="/"
-        element={<Navigate to={loggedIn ? (userRole === "Administrator" ? "/admin" : "/staff") : "/login"} replace />}
+        element={<Navigate to={loggedIn ? homePathForRole(userRole) : "/login"} replace />}
       />
 
       <Route
         path="/login"
         element={
           loggedIn ? (
-            <Navigate to={userRole === "Administrator" ? "/admin" : "/staff"} replace />
+            <Navigate to={homePathForRole(userRole)} replace />
           ) : (
-            <LoginPage logIn={logIn} adminPassword={adminPassword} staffPassword={staffPassword} />
+            <LoginPage
+              logIn={logIn}
+              adminPassword={adminPassword}
+              staffPassword={staffPassword}
+              caretakerPassword={caretakerPassword}
+            />
           )
         }
       />
@@ -86,7 +110,7 @@ function App() {
           loggedIn && userRole === "Administrator" ? (
             <AdminPortal currentUser={currentUser} logOut={logOut} onChangePassword={handlePasswordChange} />
           ) : (
-            <Navigate to={loggedIn ? "/staff" : "/login"} replace />
+            <Navigate to={loggedIn ? homePathForRole(userRole) : "/login"} replace />
           )
         }
       />
@@ -97,14 +121,25 @@ function App() {
           loggedIn && userRole === "Staff" ? (
             <StaffPortal currentUser={currentUser} logOut={logOut} onChangePassword={handlePasswordChange} />
           ) : (
-            <Navigate to={loggedIn ? "/admin" : "/login"} replace />
+            <Navigate to={loggedIn ? homePathForRole(userRole) : "/login"} replace />
+          )
+        }
+      />
+
+      <Route
+        path="/caretaker/*"
+        element={
+          loggedIn && userRole === "Caretaker" ? (
+            <CaretakerPortal currentUser={currentUser} logOut={logOut} onChangePassword={handlePasswordChange} />
+          ) : (
+            <Navigate to={loggedIn ? homePathForRole(userRole) : "/login"} replace />
           )
         }
       />
 
       <Route
         path="*"
-        element={<Navigate to={loggedIn ? (userRole === "Administrator" ? "/admin" : "/staff") : "/login"} replace />}
+        element={<Navigate to={loggedIn ? homePathForRole(userRole) : "/login"} replace />}
       />
     </Routes>
   );

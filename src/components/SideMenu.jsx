@@ -3,6 +3,7 @@ import styles from "./SideMenu.module.css";
 
 export default function SideMenu({ currentUser, logOut, onOpenPasswordModal, role = "Administrator" }) {
   const isStaff = role === "Staff";
+  const isCaretaker = role === "Caretaker";
 
   function links() {
     if (isStaff) {
@@ -36,6 +37,38 @@ export default function SideMenu({ currentUser, logOut, onOpenPasswordModal, rol
             to="/staff/requests"
           >
             Requests
+          </NavLink>
+        </>
+      );
+    }
+
+    if (isCaretaker) {
+      return (
+        <>
+          <NavLink
+            className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ""}`}
+            end
+            to="/caretaker"
+          >
+            Home
+          </NavLink>
+          <NavLink
+            className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ""}`}
+            to="/caretaker/children"
+          >
+            My Children Directory
+          </NavLink>
+          <NavLink
+            className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ""}`}
+            to="/caretaker/requests/new"
+          >
+            Admit Child
+          </NavLink>
+          <NavLink
+            className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ""}`}
+            to="/caretaker/payments"
+          >
+            Payments and Billing
           </NavLink>
         </>
       );
@@ -79,7 +112,7 @@ export default function SideMenu({ currentUser, logOut, onOpenPasswordModal, rol
           />
         </div>
         <strong className={styles.brand}>Smart Children</strong>
-        <p>{isStaff ? "Staff Portal" : "Administrator Portal"}</p>
+        <p>{isStaff ? "Staff Portal" : isCaretaker ? "Caretaker Portal" : "Administrator Portal"}</p>
       </div>
 
       <section className={styles.signedInUser} aria-label="Signed-in user">

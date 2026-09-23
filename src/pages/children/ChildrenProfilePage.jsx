@@ -60,11 +60,11 @@ function formatDateDisplay(dateStr) {
 }
 
 export default function ChildrenProfilePage({ children = [], addChildPaymentRecord }) {
-    const { firstName, lastName } = useParams();
+    const { childId, firstName, lastName } = useParams();
     const location = useLocation();
-    const child = children.find(
-        (item) => item.firstName === firstName && item.lastName === lastName
-    );
+    const child = childId
+        ? children.find((item) => item.childId === childId)
+        : children.find((item) => item.firstName === firstName && item.lastName === lastName);
     const primaryCaretaker = child?.primaryCaretaker || {};
     const primaryCaretakerName = primaryCaretaker.fullName || [primaryCaretaker.firstName, primaryCaretaker.lastName]
         .filter(Boolean)
@@ -95,7 +95,7 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
         return (
             <div className={`${styles.page} ${styles.profilePage}`}>
                 <h1>Child not found</h1>
-                <Link to="/staff/directory">Back to children</Link>
+                <Link to={childId ? "/caretaker/children" : "/staff/directory"}>Back to children</Link>
             </div>
         );
     }
@@ -191,7 +191,7 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
 
     return (
         <div className={`${styles.page} ${styles.profilePage}`}>
-            <Link to="/staff/directory">Back to children</Link>
+            <Link to={childId ? "/caretaker/children" : "/staff/directory"}>Back to children</Link>
             <h1>{fullName}</h1>
 
             {location.state?.saved && (
