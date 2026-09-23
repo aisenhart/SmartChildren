@@ -1,7 +1,7 @@
 import { NavLink } from "react-router-dom";
 import styles from "./SideMenu.module.css";
 
-export default function SideMenu({ logOut, onOpenPasswordModal, role = "Administrator" }) {
+export default function SideMenu({ currentUser, logOut, onOpenPasswordModal, role = "Administrator" }) {
   const isStaff = role === "Staff";
 
   function links() {
@@ -81,6 +81,12 @@ export default function SideMenu({ logOut, onOpenPasswordModal, role = "Administ
         <strong className={styles.brand}>Smart Children</strong>
         <p>{isStaff ? "Staff Portal" : "Administrator Portal"}</p>
       </div>
+
+      <section className={styles.signedInUser} aria-label="Signed-in user">
+        <span>Signed in as</span>
+        <strong>{[currentUser.firstName, currentUser.lastName].filter(Boolean).join(" ") || currentUser.username}</strong>
+        <span>{currentUser.username}</span>
+      </section>
 
       <nav className={styles.nav}>{links()}</nav>
 

@@ -74,7 +74,7 @@ export default function RequestTable({
       <table className={styles.table} aria-label="Account requests">
         <thead>
           <tr>
-            <th scope="col" aria-label="Expand row"></th>
+            <th scope="col">Details</th>
             <th scope="col">Request ID</th>
             <th scope="col">Name</th>
             <th scope="col">Email</th>
@@ -98,15 +98,17 @@ export default function RequestTable({
                       className={styles.expandButton}
                       onClick={() => toggleRow(request.requestId)}
                       aria-expanded={isExpanded}
+                      aria-controls={isExpanded ? `account-details-${request.requestId}` : undefined}
                       aria-label={`${
                         isExpanded ? "Hide" : "Show"
                       } details for ${request.firstName} ${request.lastName}`}
                     >
-                      {isExpanded ? "−" : "+"}
+                      <span aria-hidden="true">{isExpanded ? "−" : "+"}</span>{" "}
+                      {isExpanded ? "Hide" : "Details"}
                     </button>
                   </td>
 
-                  <td>{request.requestId}</td>
+                  <td className={styles.requestId}>{request.requestId}</td>
 
                   <td>
                     {request.firstName} {request.lastName}
@@ -119,7 +121,7 @@ export default function RequestTable({
                       {request.type === "New" && (
                         <span
                           className={`material-symbols-outlined ${styles.addIcon} ${styles.bgAdd}`}
-                          aria-label="Add request">
+                          aria-hidden="true">
                           person_add
                         </span>
                       )}
@@ -127,10 +129,11 @@ export default function RequestTable({
                       {request.type === "Remove" && (
                         <span
                           className={`material-symbols-outlined ${styles.removeIcon} ${styles.bgRemove}`}
-                          aria-label="Remove request">
+                          aria-hidden="true">
                           person_off
                         </span>
                       )}
+                      <span>{request.type === "New" ? "Add" : "Remove"}</span>
                     </span>
                   </td>
                   <td>{request.requestedRole}</td>
@@ -173,8 +176,8 @@ export default function RequestTable({
                 </tr>
 
                 {isExpanded && (
-                  <tr className={styles.detailsRow}>
-                    <td colSpan="9">
+                  <tr id={`account-details-${request.requestId}`} className={styles.detailsRow}>
+                    <td colSpan="8">
                       <div className={styles.requestDetails}>
                         <strong>Contact Details</strong>
 
@@ -187,7 +190,7 @@ export default function RequestTable({
                         </span>
 
                         <span>
-                          <b>Address:</b> {request.mailingAddress}
+                          <b>Address:</b> {request.mailingAddress || "Not provided"}
                         </span>
                       </div>
                     </td>

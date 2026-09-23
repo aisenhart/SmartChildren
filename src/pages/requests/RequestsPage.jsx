@@ -9,8 +9,10 @@ export default function RequestsPage({ requests, updateRequestStatus, onApprove,
             <h1 className={styles.pageTitle}>Requests</h1>
             <p className={styles.description}>
               {isStaff
-                ? "Review, approve or reject child enrollment requests."
+                ? "Review, approve or reject child enrollment and withdrawal requests."
                 : "Review, approve or reject user account requests."}
+              {" "}Add requests {isStaff ? "enroll a child" : "create an account"}; Remove requests {isStaff ? "withdraw a child" : "archive an account"}.
+              {" "}Select Details to view more information about a request.
             </p>
         </section>
 

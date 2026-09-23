@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { sampleRequests } from "../data/sampleRequests";
-import { sampleChildRequests } from "../data/sampleChildRequests";
+import { sampleRequests } from "../data/sampleRequests.js";
+import { sampleChildRequests } from "../data/sampleChildRequests.js";
+import { createAccountRequest } from "../helpers/accountRequests.js";
 
 export default function useRequests(requestType = "account") {
   const isChildRequest = requestType === "child";
@@ -18,8 +19,30 @@ export default function useRequests(requestType = "account") {
     }
   });
 
+  function addAccountRequest(input) {
+    const request = createAccountRequest(input);
+    let updated;
+    try {
+      // Include requests submitted in another tab since this form opened.
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      updated = [request, ...(Array.isArray(saved) ? saved : requests)];
+      localStorage.setItem(storageKey, JSON.stringify(updated));
+    } catch {
+      throw new Error("Your request could not be saved. Check that browser storage is available and try again.");
+    }
+    setRequests(updated);
+  }
+
   function updateRequestStatus(requestId, status) {
-    const updated = requests.map((req) =>
+    // Preserve submissions made after the administrator opened the queue.
+    let current = requests;
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      if (Array.isArray(saved)) current = saved;
+    } catch {
+      // Keep the current session usable if storage cannot be read.
+    }
+    const updated = current.map((req) =>
       req.requestId === requestId ? { ...req, status } : req
     );
     setRequests(updated);
@@ -31,5 +54,5 @@ export default function useRequests(requestType = "account") {
     }
   }
 
-  return { requests, updateRequestStatus };
+  return { requests, updateRequestStatus, addAccountRequest };
 }

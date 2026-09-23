@@ -102,7 +102,7 @@ export default function ChildRequestTable({ requests = [], updateRequestStatus, 
       <table className={styles.table} aria-label="Child enrollment requests">
         <thead>
           <tr>
-            <th scope="col" aria-label="Expand row"></th>
+            <th scope="col">Details</th>
             <th scope="col">Request ID</th>
             <th scope="col">Request Type</th>
             <th scope="col">Child Name</th>
@@ -129,9 +129,11 @@ export default function ChildRequestTable({ requests = [], updateRequestStatus, 
                       className={styles.expandButton}
                       onClick={() => toggleRow(request.requestId)}
                       aria-expanded={isExpanded}
+                      aria-controls={isExpanded ? `child-details-${request.requestId}` : undefined}
                       aria-label={`${isExpanded ? "Hide" : "Show"} primary caretaker details for ${request.firstName} ${request.lastName}`}
                     >
-                      {isExpanded ? "−" : "+"}
+                      <span aria-hidden="true">{isExpanded ? "−" : "+"}</span>{" "}
+                      {isExpanded ? "Hide" : "Details"}
                     </button>
                   </td>
                   <td>{request.requestId}</td>
@@ -140,7 +142,7 @@ export default function ChildRequestTable({ requests = [], updateRequestStatus, 
                       {request.type === "New" && (
                         <span
                           className={`material-symbols-outlined ${styles.addIcon} ${styles.bgAdd}`}
-                          aria-label="Enrollment request"
+                          aria-hidden="true"
                         >
                           person_add
                         </span>
@@ -148,11 +150,12 @@ export default function ChildRequestTable({ requests = [], updateRequestStatus, 
                       {request.type === "Remove" && (
                         <span
                           className={`material-symbols-outlined ${styles.removeIcon} ${styles.bgRemove}`}
-                          aria-label="Removal request"
+                          aria-hidden="true"
                         >
                           person_off
                         </span>
                       )}
+                      <span>{request.type === "New" ? "Add" : "Remove"}</span>
                     </span>
                   </td>
                   <td>{request.firstName} {request.lastName}</td>
@@ -190,7 +193,7 @@ export default function ChildRequestTable({ requests = [], updateRequestStatus, 
                   </td>
                 </tr>
                 {isExpanded && (
-                  <tr className={styles.detailsRow}>
+                  <tr id={`child-details-${request.requestId}`} className={styles.detailsRow}>
                     <td colSpan="9">
                       <div className={styles.requestDetails}>
                         <strong>Primary Caretaker Details</strong>
