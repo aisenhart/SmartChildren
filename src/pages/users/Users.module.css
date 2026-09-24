@@ -188,6 +188,29 @@ grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   width: 100%;
 }
 
+.caretakerForm .desciptionNote {
+  margin: -8px 0 0;
+}
+
+.caretakerFields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.caretakerFields > label {
+  display: grid;
+  grid-column: span 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.caretakerFields input,
+.caretakerFields select {
+  min-width: 0;
+  padding: 9px 10px;
+}
+
 .caretakerTableCard {
   overflow: hidden;
 }
@@ -400,6 +423,8 @@ grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   .formGrid { grid-template-columns: minmax(0, 1fr); }
   .caretakerRow { align-items: stretch; flex-direction: column; }
   .removeCaretakerButton { width: 100%; }
+  .caretakerFields { grid-template-columns: minmax(0, 1fr); }
+  .caretakerFields > label { grid-column: auto; }
 }
 
 .form {
