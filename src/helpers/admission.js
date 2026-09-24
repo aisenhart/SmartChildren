@@ -1,7 +1,7 @@
 import { validateUserContact } from "./userContact.js";
 import { localDate } from "./attendance.js";
 
-function validName(value = "") {
+export function validName(value = "") {
   return /^[\p{L}\p{M} .’'-]+$/u.test(value.trim()) && (value.match(/\p{L}/gu) || []).length >= 2;
 }
 
@@ -33,6 +33,7 @@ export function validateAdmission(input, account, now = new Date()) {
       errors[`${prefix}.${["email", "phone"].includes(field) ? field : "mailingAddress"}`] = error;
     }
     return {
+      ...(person.id ? { id: person.id } : {}),
       ...(person.username ? { username: person.username } : {}),
       firstName: person.firstName?.trim() || "", lastName: person.lastName?.trim() || "",
       email: contact.changes.email, phone: contact.changes.phone || "", mailingAddress: contact.changes.address || "",

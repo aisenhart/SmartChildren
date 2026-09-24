@@ -61,8 +61,8 @@ export default function useRequests(requestType = "account") {
       requestDate: new Date().toISOString().slice(0, 10),
     };
     const updated = [...requests, nextRequest];
-    setRequests(updated);
     localStorage.setItem(storageKey, JSON.stringify(updated));
+    setRequests(updated);
   }
 
   return { requests, updateRequestStatus, addAccountRequest, addRequest };

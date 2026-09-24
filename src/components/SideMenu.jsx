@@ -59,9 +59,9 @@ export default function SideMenu({ currentUser, logOut, onOpenPasswordModal, rol
             className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ""}`}
             to="/caretaker/children"
           >
-            {isPrimaryCaretaker ? "My Children Directory" : "Caretaker Directory"}
+            My Children Directory
           </NavLink>
-          {isPrimaryCaretaker && (
+          {(
             <NavLink
               className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ""}`}
               to="/caretaker/requests/new"

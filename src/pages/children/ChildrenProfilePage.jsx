@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import PastAttendanceTable from "../../components/PastAttendanceTable";
 import { sortPaymentHistory } from "../../helpers/payments";
 import { usStates } from "../../helpers/userContact";
 import styles from "../users/Users.module.css";
@@ -7,7 +8,7 @@ import styles from "../users/Users.module.css";
 const CARD_PATTERN = /^\d{16}$/;
 const NAME_PATTERN = /^(?=.*[A-Za-z].*[A-Za-z])[A-Za-z]+(?:[ '-][A-Za-z]+)*$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_PATTERN = /^\d{3}-\d{3}-\d{3}-\d{4}$/;
+const PHONE_PATTERN = /^[1-9]\d{2}-\d{3}-\d{4}$/;
 const MONEY_PATTERN = /^\d+(\.\d{1,2})?$/;
 const ADDRESS_TEXT_PATTERN = /^(?=(?:.*[A-Za-z]){2})[A-Za-z0-9 .'-]+$/;
 const ZIP_PATTERN = /^\d{5}(?:-\d{4})?$/;
@@ -41,21 +42,10 @@ function formatDateDisplay(value) {
 }
 
 function formatPhoneNumber(value) {
-  const digits = value.replace(/\D/g, "").slice(0, 13);
-
-  if (digits.length <= 3) {
-    return digits;
-  }
-
-  if (digits.length <= 6) {
-    return `${digits.slice(0, 3)}-${digits.slice(3)}`;
-  }
-
-  if (digits.length <= 9) {
-    return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
-  }
-
-  return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6, 9)}-${digits.slice(9)}`;
+  const digits = value.replace(/\D/g, "").slice(0, 10);
+  return digits.length <= 3 ? digits : digits.length <= 6
+    ? `${digits.slice(0, 3)}-${digits.slice(3)}`
+    : `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
 }
 
 function formatCardNumber(value) {
@@ -123,10 +113,12 @@ function StaffPaymentLedger({ child, paymentHistory, addChildPaymentDue, updateC
   </>;
 }
 
-export default function ChildrenProfilePage({ children = [], users = [], payChildPaymentRecord, addChildPaymentDue, updateChildPaymentRecord, addChildCaretaker, removeChildCaretaker, basePath = "/staff/directory" }) {
+export default function ChildrenProfilePage({ children = [], users = [], requests = [], requestChildRemoval, payChildPaymentRecord, addChildPaymentDue, updateChildPaymentRecord, addChildCaretaker, removeChildCaretaker, basePath = "/staff/directory" }) {
   const { childId, firstName, lastName } = useParams();
   const child = childId ? children.find((item) => item.childId === childId) : children.find((item) => item.firstName === firstName && item.lastName === lastName);
   const isCaretakerView = basePath === "/caretaker/children";
+  const [notice, setNotice] = useState("");
+  const [removalOpen, setRemovalOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("overview");
   const [selectedCaretaker, setSelectedCaretaker] = useState(null);
   const [caretakerForm, setCaretakerForm] = useState({ firstName: "", lastName: "", role: "Caretaker", email: "", phone: "", street: "", city: "", state: "", zipCode: "" });
@@ -187,7 +179,7 @@ export default function ChildrenProfilePage({ children = [], users = [], payChil
       return "Enter an email in the format name@example.com.";
     }
     if (field === "phone" && !PHONE_PATTERN.test(trimmedValue)) {
-      return "Enter a phone number in the format 000-000-000-0000.";
+      return "Enter a phone number in the format 469-555-0102.";
     }
     if (["street", "city"].includes(field) && !ADDRESS_TEXT_PATTERN.test(trimmedValue)) {
       return "Enter at least two alphabetic characters.";
@@ -223,6 +215,11 @@ export default function ChildrenProfilePage({ children = [], users = [], payChil
     if (!hasCaretakerAccount) {
       nextErrors.email = "This caretaker must have an existing Caretaker account. Request an account first and wait for confirmation.";
     }
+    if ([primaryCaretaker, ...additionalCaretakers].some((person) =>
+      person.email?.toLowerCase() === caretakerForm.email.trim().toLowerCase() ||
+      (person.firstName?.toLowerCase() === caretakerForm.firstName.trim().toLowerCase() && person.lastName?.toLowerCase() === caretakerForm.lastName.trim().toLowerCase()))) {
+      nextErrors.email = "This person is already authorized, or is the primary caretaker.";
+    }
     setCaretakerErrors(nextErrors);
     if (Object.values(nextErrors).some(Boolean)) {
       return;
@@ -250,6 +247,7 @@ export default function ChildrenProfilePage({ children = [], users = [], payChil
       removeChildCaretaker(child.childId, caretakerConfirmation.index);
     }
 
+    setNotice(caretakerConfirmation.type === "add" ? "Caretaker added successfully." : "Caretaker removed successfully.");
     setCaretakerConfirmation(null);
   }
 
@@ -268,14 +266,14 @@ export default function ChildrenProfilePage({ children = [], users = [], payChil
   }
 
   function validatePaymentField(field, value) {
-    const trimmedValue = (field === "nameOnCard" ? caretakerName(primaryCaretaker) : value).trim();
+    const trimmedValue = value.trim();
     if (!trimmedValue) return "This field is required.";
 
     if (field === "paymentId" && !paymentHistory.some((record) => record.paymentId === trimmedValue && Number(record.balanceToBePaid) > 0)) return "Select an Open Payment Due.";
     if (field === "amountPaid") {
       const selectedRecord = paymentHistory.find((record) => record.paymentId === payment.paymentId);
       const amount = Number(trimmedValue);
-      if (!Number.isFinite(amount) || amount <= 0 || amount > Number(selectedRecord?.balanceToBePaid || 0)) return "Enter an amount greater than zero that does not exceed the balance.";
+      if (!MONEY_PATTERN.test(trimmedValue) || !Number.isFinite(amount) || amount <= 0 || amount > Number(selectedRecord?.balanceToBePaid || 0)) return "Enter an amount greater than zero that does not exceed the balance.";
     }
     if (field === "nameOnCard" && !NAME_PATTERN.test(trimmedValue)) return "Enter a valid name on the card.";
     if (field === "cardNumber" && !CARD_PATTERN.test(trimmedValue.replace(/\s/g, ""))) {
@@ -284,7 +282,7 @@ export default function ChildrenProfilePage({ children = [], users = [], payChil
     if (field === "expiry") {
       const match = /^(\d{2})\/(\d{2})$/.exec(trimmedValue);
       const now = new Date();
-      const expiration = match && new Date(2000 + Number(match[2]), Number(match[1]), 0);
+      const expiration = match && new Date(2000 + Number(match[2]), Number(match[1]), 1);
       if (!match || Number(match[1]) < 1 || Number(match[1]) > 12 || expiration <= now) return "Enter a future expiration date in MM/YY format.";
     }
     if (field === "cvv" && !/^\d{3,4}$/.test(trimmedValue)) {
@@ -310,7 +308,6 @@ export default function ChildrenProfilePage({ children = [], users = [], payChil
     setPayment({ paymentId: "", amountPaid: "", nameOnCard: "", cardNumber: "", expiry: "", cvv: "" });
     setPaymentErrors({});
     setPaymentSuccess("Credit card payment recorded successfully.");
-    setPaymentSuccess("Credit card payment recorded successfully.");
   }
 
   return (
@@ -324,10 +321,31 @@ export default function ChildrenProfilePage({ children = [], users = [], payChil
       </div>
 
       <nav className={styles.profileTabs} aria-label="Child profile sections">
-        { ["overview", "caretakers", ...(isCaretakerView ? ["payment"] : []), ...(!isCaretakerView ? ["records"] : []), "history"].map((section) => 
+        { ["overview", "attendance", "caretakers", ...(isCaretakerView ? ["payment"] : []), ...(!isCaretakerView ? ["records"] : []), "history"].map((section) =>
         <button key={section} type="button" className={activeSection === section ? styles.profileTabActive : styles.profileTab} 
-        onClick={() => setActiveSection(section)}>{section === "overview" ? "Overview" : section === "caretakers" ? "Caretakers" : section === "payment" ? "Make a Payment" : section === "records" ? "Payment Records and Management" : "Payment History"}</button>)}
+        onClick={() => setActiveSection(section)}>{section === "overview" ? "Overview" : section === "attendance" ? "Attendance" : section === "caretakers" ? "Caretakers" : section === "payment" ? "Make a Payment" : section === "records" ? "Payment Records and Management" : "Payment History"}</button>)}
       </nav>
+
+      {notice && <p className={styles.success} role="status">{notice}</p>}
+      {isCaretakerView && <button type="button" disabled={requests.some((request) => request.childId === child.childId && request.type === "Remove" && request.status === "Pending")} onClick={() => setRemovalOpen(true)}>Request child removal</button>}
+      {removalOpen && <div className={styles.modalOverlay}>
+        <section className={styles.profileModal} role="dialog" aria-modal="true" aria-labelledby="remove-child-title">
+          <h2 id="remove-child-title">Remove {fullName}?</h2>
+          <p>Are you sure you want to remove {fullName}? Staff will review your request.</p>
+          <button type="button" onClick={() => setRemovalOpen(false)}>Cancel</button>
+          <button type="button" onClick={() => {
+            try {
+              requestChildRemoval({ childId: child.childId, firstName: child.firstName, lastName: child.lastName, dateOfBirth: child.dateOfBirth, primaryCaretaker, requestCreatedBy: primaryCaretaker, additionalCaretakers, type: "Remove", status: "Pending" });
+              setNotice("Removal request submitted for staff review.");
+              setRemovalOpen(false);
+            } catch (error) { setNotice(error.message); }
+          }}>Submit removal request</button>
+        </section>
+      </div>}
+      {activeSection === "attendance" && <section className={styles.panel}>
+        <h2>Attendance records</h2>
+        {child.attendanceRecords.length ? <PastAttendanceTable rows={[...child.attendanceRecords].sort((a, b) => Date.parse(b.droppedOffAt) - Date.parse(a.droppedOffAt)).map((visit) => ({ child, visit }))} /> : <p>No attendance records yet.</p>}
+      </section>}
 
       {activeSection === "overview" && <section className={styles.profileGrid}>
         <div className={`${styles.panel} ${styles.profileCard}`}><h2>Child Information</h2><dl className={styles.details}><dt>First name</dt><dd>{child.firstName || "—"}</dd><dt>Last name</dt><dd>{child.lastName || "—"}</dd><dt>Date of birth</dt><dd>{formatDateDisplay(child.dateOfBirth)}</dd></dl></div>
@@ -357,14 +375,14 @@ export default function ChildrenProfilePage({ children = [], users = [], payChil
                     </select> : <input 
                         name={name} 
                       type={name === "phone" ? "tel" : undefined}
-                      maxLength={name === "phone" ? 15 : undefined}
+                      maxLength={name === "phone" ? 12 : undefined}
                         value={caretakerForm[name]} 
                         onChange={updateCaretakerForm} 
                         onBlur={handleCaretakerBlur} 
                         readOnly={name === "role"} 
                         disabled={name === "role"} 
                         aria-invalid={caretakerErrors[name] ? "true" : "false"} />}
-                        {name === "phone" && <span className={styles.fieldHint}>Format: 000-000-000-0000</span>}
+                        {name === "phone" && <span className={styles.fieldHint}>Format: 469-555-0102</span>}
                         {caretakerErrors[name] && <span className={styles.fieldError}>{caretakerErrors[name]}</span>}</label>)}
                         </div>
                         <button className={styles.saveButton} type="submit">Add Caretaker</button></form>}
@@ -376,7 +394,7 @@ export default function ChildrenProfilePage({ children = [], users = [], payChil
         <p>Credit card payments only.</p></div><strong>${remainingBalance.toFixed(2)} remaining</strong></div>
         <div className={styles.formGrid}><label>Payment Due*<select name="paymentId" value={payment.paymentId} onChange={handlePaymentChange} onBlur={handlePaymentBlur} aria-invalid={paymentErrors.paymentId ? "true" : "false"}><option value="">Select an Open Due</option>{paymentHistory.filter((record) => Number(record.balanceToBePaid) > 0).map((record) => <option key={record.paymentId} value={record.paymentId}>{formatDateDisplay(record.dueOn)} — ${Number(record.balanceToBePaid).toFixed(2)} remaining</option>)}</select>{paymentErrors.paymentId && <span className={styles.fieldError}>{paymentErrors.paymentId}</span>}</label>
         <label>Amount to Pay*<input name="amountPaid" type="number" min="0.01" step="0.01" max={paymentHistory.find((record) => record.paymentId === payment.paymentId)?.balanceToBePaid || undefined} value={payment.amountPaid} onChange={handlePaymentChange} onBlur={handlePaymentBlur} placeholder="Enter any amount or pay in full" aria-invalid={paymentErrors.amountPaid ? "true" : "false"} />{paymentErrors.amountPaid && <span className={styles.fieldError}>{paymentErrors.amountPaid}</span>}<button type="button" onClick={() => { const selectedRecord = paymentHistory.find((record) => record.paymentId === payment.paymentId); if (selectedRecord) setPayment((current) => ({ ...current, amountPaid: Number(selectedRecord.balanceToBePaid).toFixed(2) })); }}>Pay full balance</button></label>
-        <label>Name on Card*<input name="nameOnCard" value={caretakerName(primaryCaretaker)} disabled readOnly aria-invalid={paymentErrors.nameOnCard ? "true" : "false"} />{paymentErrors.nameOnCard && <span className={styles.fieldError}>{paymentErrors.nameOnCard}</span>}</label>
+        <label>Name on Card*<input name="nameOnCard" value={payment.nameOnCard} onChange={handlePaymentChange} onBlur={handlePaymentBlur} autoComplete="cc-name" aria-invalid={paymentErrors.nameOnCard ? "true" : "false"} />{paymentErrors.nameOnCard && <span className={styles.fieldError}>{paymentErrors.nameOnCard}</span>}</label>
         <label>Credit Card Number*<input name="cardNumber" inputMode="numeric" autoComplete="cc-number" value={formatCardNumber(payment.cardNumber)} onChange={handlePaymentChange} onBlur={handlePaymentBlur} aria-invalid={paymentErrors.cardNumber ? "true" : "false"} />{paymentErrors.cardNumber && <span className={styles.fieldError}>{paymentErrors.cardNumber}</span>}</label>
         <label>Expiration*<input name="expiry" placeholder="MM/YY" autoComplete="cc-exp" value={payment.expiry} onChange={handlePaymentChange} onBlur={handlePaymentBlur} aria-invalid={paymentErrors.expiry ? "true" : "false"} />{paymentErrors.expiry && <span className={styles.fieldError}>{paymentErrors.expiry}</span>}</label>
         <label>Security Code*<input name="cvv" inputMode="numeric" autoComplete="cc-csc" value={payment.cvv} onChange={handlePaymentChange} onBlur={handlePaymentBlur} aria-invalid={paymentErrors.cvv ? "true" : "false"} />{paymentErrors.cvv && <span className={styles.fieldError}>{paymentErrors.cvv}</span>}</label>

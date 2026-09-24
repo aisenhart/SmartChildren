@@ -68,6 +68,14 @@ function normalizeChild(child) {
     ? child.paymentInfo.paymentHistory.map((entry) => normalizePaymentRecord(entry, child, normalizedPaymentInfo))
     : [];
 
+  // Make existing demo balances selectable in the caretaker payment form.
+  if (!normalizedPaymentInfo.paymentHistory.length && normalizedPaymentInfo.amountDue > 0) {
+    normalizedPaymentInfo.paymentHistory = [normalizePaymentRecord({
+      paymentId: `initial-${child.childId || child.requestId}`, dueOn: normalizedPaymentInfo.dueOn,
+      amountDue: normalizedPaymentInfo.amountDue, amountPaid: normalizedPaymentInfo.amountPaid,
+      paidOn: normalizedPaymentInfo.amountPaid > 0 ? normalizedPaymentInfo.paidOn : null,
+    }, child, normalizedPaymentInfo)];
+  }
   const totalPaid = normalizedPaymentInfo.paymentHistory.reduce(
     (sum, entry) => sum + Number(entry.amountPaid ?? 0),
     0
@@ -140,7 +148,7 @@ export default function useChildren() {
       const matchesRequest = child.requestId === request.requestId;
       const matchesName = `${child.firstName} ${child.lastName}` === `${request.firstName} ${request.lastName}`;
 
-      return matchesRequest || matchesName
+      return (request.childId ? child.childId === request.childId : matchesRequest || matchesName)
         ? { ...child, isArchived: true, archivedAt: new Date().toISOString() }
         : child;
     });

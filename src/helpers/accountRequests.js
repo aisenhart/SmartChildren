@@ -1,10 +1,11 @@
+import { validName } from "./admission.js";
 import { validateUserContact } from "./userContact.js";
 
 export function createAccountRequest(input) {
   const firstName = (input.firstName || "").trim();
   const lastName = (input.lastName || "").trim();
-  if (!firstName || !lastName) {
-    throw new Error("Enter your first and last name.");
+  if (!validName(firstName) || !validName(lastName)) {
+    throw new Error("Enter first and last names with at least two alphabetic characters each.");
   }
   if (!["Caretaker", "Staff"].includes(input.requestedRole)) {
     throw new Error("Select Caretaker or Staff.");

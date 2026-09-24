@@ -16,7 +16,7 @@ export default function CaretakerHomePage({ currentUser, children = [] }) {
       <p className={styles.intro}>
         {isPrimaryCaretaker
           ? "Keep track of your children and payments."
-          : "Search caretakers connected to the children in your care."}
+          : "Request admission to become a child’s primary caretaker."}
       </p>
 
       {isPrimaryCaretaker ? (
@@ -78,12 +78,12 @@ export default function CaretakerHomePage({ currentUser, children = [] }) {
           <div className={styles.panel}>
             <div className={styles.panelHeader}>
               <span className="material-symbols-outlined" aria-hidden="true">manage_search</span>
-              <h2>Other Caretakers</h2>
+              <h2>Admit a Child</h2>
             </div>
-            <p className={styles.panelDescription}>Search caretakers connected to the same children.</p>
+            <p className={styles.panelDescription}>You can manage children after staff approve your admission request.</p>
             <div className={styles.panelFooter}>
-              <Link className={styles.primaryButton} to="/caretaker/children">
-                Search Caretakers
+              <Link className={styles.primaryButton} to="/caretaker/requests/new">
+                Admit a Child
                 <span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
               </Link>
             </div>
