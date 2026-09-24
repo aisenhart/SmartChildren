@@ -23,6 +23,20 @@
   margin-top: 36px;
 }
 
+.signedInUser {
+  display: grid;
+  gap: 4px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #665d58;
+  overflow-wrap: anywhere;
+}
+
+.signedInUser span {
+  color: #c7beb7;
+  font-size: 0.85rem;
+}
+
 .navLink {
   display: block;
   width: 100%;

@@ -8,6 +8,7 @@ export default function LoginForm({
   onUsernameChange,
   onPasswordChange,
   onSubmit,
+  onRequestAccount,
   autoFocus = false,
 }) {
 
@@ -82,6 +83,7 @@ export default function LoginForm({
       </div>
 
       <button className={styles.primaryButton} type="submit">Sign in</button>
+      <button type="button" onClick={onRequestAccount}>Request an account</button>
     </form>
   );
 }

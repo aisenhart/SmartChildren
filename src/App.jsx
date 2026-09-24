@@ -13,15 +13,16 @@ function homePathForRole(role) {
 
 function App() {
   const navigate = useNavigate();
-  const [userRole, setUserRole] = useState(() => {
-    return sessionStorage.getItem("smart-children-role") || "Administrator";
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem("smart-children-user"));
+      return saved?.username && ["Administrator", "Staff", "Caretaker"].includes(saved.role) ? saved : null;
+    } catch {
+      return null;
+    }
   });
-  const [username, setUsername] = useState(() => {
-    return sessionStorage.getItem("smart-children-username") || "";
-  });
-  const [loggedIn, setLoggedIn] = useState(() => {
-    return sessionStorage.getItem("smart-children-login") === "verified";
-  });
+  const userRole = currentUser?.role;
+  const loggedIn = Boolean(currentUser);
 
   // Persist role password state
   const [adminPassword, setAdminPassword] = useState(() => {
@@ -61,22 +62,22 @@ function App() {
     return false;
   }
 
-  function logIn(role, signedInUsername) {
+  function logIn({ username, firstName, lastName, role }) {
+    const user = { username, firstName, lastName, role };
+    sessionStorage.setItem("smart-children-user", JSON.stringify(user));
     sessionStorage.setItem("smart-children-login", "verified");
     sessionStorage.setItem("smart-children-role", role);
-    sessionStorage.setItem("smart-children-username", signedInUsername);
-    setUserRole(role);
-    setUsername(signedInUsername);
-    setLoggedIn(true);
+    sessionStorage.setItem("smart-children-username", username);
+    setCurrentUser(user);
     navigate(homePathForRole(role), { replace: true });
   }
 
   function logOut() {
     sessionStorage.removeItem("smart-children-login");
     sessionStorage.removeItem("smart-children-role");
+    sessionStorage.removeItem("smart-children-user");
     sessionStorage.removeItem("smart-children-username");
-    setUserRole("");
-    setLoggedIn(false);
+    setCurrentUser(null);
     navigate("/login");
   }
 
@@ -107,7 +108,7 @@ function App() {
         path="/admin/*"
         element={
           loggedIn && userRole === "Administrator" ? (
-            <AdminPortal logOut={logOut} onChangePassword={handlePasswordChange} />
+            <AdminPortal currentUser={currentUser} logOut={logOut} onChangePassword={handlePasswordChange} />
           ) : (
             <Navigate to={loggedIn ? homePathForRole(userRole) : "/login"} replace />
           )
@@ -118,7 +119,7 @@ function App() {
         path="/staff/*"
         element={
           loggedIn && userRole === "Staff" ? (
-            <StaffPortal logOut={logOut} onChangePassword={handlePasswordChange} />
+            <StaffPortal currentUser={currentUser} logOut={logOut} onChangePassword={handlePasswordChange} />
           ) : (
             <Navigate to={loggedIn ? homePathForRole(userRole) : "/login"} replace />
           )
@@ -129,7 +130,7 @@ function App() {
         path="/caretaker/*"
         element={
           loggedIn && userRole === "Caretaker" ? (
-            <CaretakerPortal logOut={logOut} onChangePassword={handlePasswordChange} username={username} />
+            <CaretakerPortal currentUser={currentUser} logOut={logOut} onChangePassword={handlePasswordChange} />
           ) : (
             <Navigate to={loggedIn ? homePathForRole(userRole) : "/login"} replace />
           )
