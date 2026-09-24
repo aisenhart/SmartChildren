@@ -27,6 +27,8 @@ function normalizePaymentRecord(entry, child, paymentInfo) {
     amountPaid: Number(entry.amountPaid ?? 0),
     balanceToBePaid: Number(entry.balanceToBePaid ?? entry.remainingBalance ?? 0),
     paidBy: entry.paidBy || "",
+    paymentMethod: entry.paymentMethod || "Credit card",
+    cardLast4: entry.cardLast4 || "",
     recordedBy: entry.recordedBy || "Staff",
     recordedAt: entry.recordedAt || new Date().toISOString(),
     type: entry.type || "payment",
@@ -221,6 +223,28 @@ export default function useChildren() {
     return addedRecord;
   }
 
+  function updateChildCaretakers(childId, updateCaretakers) {
+    const updatedChildren = children.map((child) => {
+      if (child.childId !== childId) return child;
+
+      return {
+        ...child,
+        additionalCaretakers: updateCaretakers(child.additionalCaretakers || []),
+      };
+    });
+
+    setChildren(updatedChildren);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedChildren));
+  }
+
+  function addChildCaretaker(childId, caretaker) {
+    updateChildCaretakers(childId, (caretakers) => [...caretakers, caretaker]);
+  }
+
+  function removeChildCaretaker(childId, caretakerIndex) {
+    updateChildCaretakers(childId, (caretakers) => caretakers.filter((_, index) => index !== caretakerIndex));
+  }
+
   function recordAttendance(input) {
     const updatedChildren = recordVisit(children, input);
     try {
@@ -231,5 +255,14 @@ export default function useChildren() {
     setChildren(updatedChildren);
   }
 
-  return { children, addChild, removeChild, updateChildPaymentInfo, addChildPaymentRecord, recordAttendance };
+  return {
+    children,
+    addChild,
+    removeChild,
+    updateChildPaymentInfo,
+    addChildPaymentRecord,
+    addChildCaretaker,
+    removeChildCaretaker,
+    recordAttendance,
+  };
 }

@@ -12,7 +12,7 @@ import useRequests from "../hooks/useRequests";
 import useUsers from "../hooks/useUsers";
 
 export default function CaretakerPortal({ logOut, onChangePassword, username }) {
-  const { children, addChildPaymentRecord } = useChildren();
+  const { children, addChildPaymentRecord, addChildCaretaker, removeChildCaretaker } = useChildren();
   const { requests, addRequest } = useRequests("child");
   const { users } = useUsers();
   const currentUser = users.find((user) => user.username === username);
@@ -37,11 +37,8 @@ export default function CaretakerPortal({ logOut, onChangePassword, username }) 
         <Routes>
           <Route index element={<CaretakerHomePage currentUser={currentUser} children={children} requests={requests} />} />
           <Route path="children" element={<CaretakerChildrenPage children={myChildren} />} />
-          <Route path="children/:childId/profile" element={<ChildrenProfilePage children={myChildren} addChildPaymentRecord={addChildPaymentRecord} basePath="/caretaker/children" />} />
+          <Route path="children/:childId/profile" element={<ChildrenProfilePage children={myChildren} addChildPaymentRecord={addChildPaymentRecord} addChildCaretaker={addChildCaretaker} removeChildCaretaker={removeChildCaretaker} basePath="/caretaker/children" />} />
           <Route path="requests/new" element={<CaretakerAdmissionPage currentUser={currentUser} addRequest={addRequest} />} />
-          <Route path="payments" element={<CaretakerPaymentsPage children={myChildren} />} />
-          <Route path="payment-billing" element={<CaretakerPaymentsPage children={myChildren} />} />
-          <Route path="payments-and-billing" element={<CaretakerPaymentsPage children={myChildren} />} />
           <Route path="*" element={<Navigate to="/caretaker" replace />} />
         </Routes>
       </main>
