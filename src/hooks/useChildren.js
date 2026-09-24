@@ -13,6 +13,9 @@ function createPaymentId() {
 
 function normalizePaymentRecord(entry, child, paymentInfo) {
   const caretaker = child.primaryCaretaker || {};
+  const amountDue = Number(entry.amountDue ?? paymentInfo.amountDue ?? 0);
+  const amountPaid = Number(entry.amountPaid ?? 0);
+  const paidOn = entry.paidOn || entry.date || null;
 
   return {
     paymentId: entry.paymentId || createPaymentId(),
@@ -22,11 +25,18 @@ function normalizePaymentRecord(entry, child, paymentInfo) {
     primaryCaretakerFirstName: entry.primaryCaretakerFirstName || caretaker.firstName || "",
     primaryCaretakerLastName: entry.primaryCaretakerLastName || caretaker.lastName || "",
     dueOn: entry.dueOn || paymentInfo.dueOn || "",
-    amountDue: Number(entry.amountDue ?? paymentInfo.amountDue ?? 0),
-    paidOn: entry.paidOn || entry.date || "",
-    amountPaid: Number(entry.amountPaid ?? 0),
-    balanceToBePaid: Number(entry.balanceToBePaid ?? entry.remainingBalance ?? 0),
+    amountDue,
+    paidOn,
+    amountPaid,
+    balanceToBePaid: Math.max(amountDue - amountPaid, 0),
     paidBy: entry.paidBy || "",
+    paymentMethod: entry.paymentMethod || "Credit card",
+    cardLast4: entry.cardLast4 || "",
+    paymentEvents: Array.isArray(entry.paymentEvents)
+      ? entry.paymentEvents
+      : paidOn && amountPaid > 0
+        ? [{ paidOn, amountPaid, paidBy: entry.paidBy || "", paymentMethod: entry.paymentMethod || "Credit card", cardLast4: entry.cardLast4 || "" }]
+        : [],
     recordedBy: entry.recordedBy || "Staff",
     recordedAt: entry.recordedAt || new Date().toISOString(),
     type: entry.type || "payment",
@@ -139,33 +149,116 @@ export default function useChildren() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedChildren));
   }
 
-  function updateChildPaymentInfo(firstName, lastName, paymentInfo) {
+  function updatePaymentChildren(updatedChildren) {
+    setChildren(updatedChildren);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedChildren));
+  }
+
+  function addChildPaymentDue(childId, dueOn, amountDue) {
+    let addedRecord;
+    const recordedAt = new Date().toISOString();
+    const recordedBy = sessionStorage.getItem("smart-children-role") || "Staff";
     const updatedChildren = children.map((child) => {
-      const matchesChild = child.firstName === firstName && child.lastName === lastName;
+      if (child.childId !== childId) return child;
 
-      if (!matchesChild) {
-        return child;
-      }
-
-      const amountDue = Number(paymentInfo?.amountDue ?? 0);
-      const paymentHistory = child.paymentInfo?.paymentHistory || [];
-      const totalPaid = paymentHistory.reduce(
-        (sum, entry) => sum + Number(entry.amountPaid ?? 0),
-        0
-      );
-
-      const normalizedPaymentInfo = {
-        dueOn: paymentInfo?.dueOn || "",
-        amountDue,
-        paidOn: paymentHistory.at(-1)?.paidOn || paymentInfo?.paidOn || "",
-        amountPaid: totalPaid || Number(paymentInfo?.amountPaid ?? 0),
-        balanceToBePaid: Math.max(amountDue - totalPaid, 0),
-        paymentHistory,
-      };
+      const paymentInfo = child.paymentInfo || {};
+      addedRecord = normalizePaymentRecord({
+        paymentId: createPaymentId(),
+        dueOn,
+        amountDue: Number(amountDue),
+        paidOn: null,
+        amountPaid: 0,
+        paidBy: "",
+        recordedBy,
+        recordedAt,
+      }, child, paymentInfo);
 
       return {
         ...child,
-        paymentInfo: normalizedPaymentInfo,
+        paymentInfo: {
+          ...paymentInfo,
+          paymentHistory: [...(paymentInfo.paymentHistory || []), addedRecord],
+        },
+      };
+    });
+
+    updatePaymentChildren(updatedChildren);
+    return addedRecord;
+  }
+
+  function updateChildPaymentRecord(childId, paymentId, changes) {
+    let updatedRecord;
+    const updatedChildren = children.map((child) => {
+      if (child.childId !== childId) return child;
+
+      const paymentHistory = (child.paymentInfo?.paymentHistory || []).map((record) => {
+        if (record.paymentId !== paymentId) return record;
+        if (record.paidOn) return record;
+
+        updatedRecord = normalizePaymentRecord({
+          ...record,
+          dueOn: changes.dueOn,
+          amountDue: Number(changes.amountDue),
+          paidOn: null,
+          amountPaid: 0,
+          balanceToBePaid: Number(changes.amountDue),
+        }, child, child.paymentInfo || {});
+        return updatedRecord;
+      });
+
+      return { ...child, paymentInfo: { ...child.paymentInfo, paymentHistory } };
+    });
+
+    updatePaymentChildren(updatedChildren);
+    return updatedRecord;
+  }
+
+  function payChildPaymentRecord(childId, paymentId, payment) {
+    let paidRecord;
+    const paidOn = new Date().toISOString();
+    const updatedChildren = children.map((child) => {
+      if (child.childId !== childId) return child;
+
+      const paymentHistory = (child.paymentInfo?.paymentHistory || []).map((record) => {
+        const currentBalance = Math.max(Number(record.balanceToBePaid), 0);
+        if (record.paymentId !== paymentId || currentBalance <= 0) return record;
+        const paymentAmount = Number(payment.amountPaid);
+        const amountPaid = Math.min(Number(record.amountPaid) + paymentAmount, Number(record.amountDue));
+        const balanceToBePaid = Math.max(Number(record.amountDue) - amountPaid, 0);
+        const paymentEvent = {
+          paidOn,
+          amountPaid: paymentAmount,
+          paidBy: payment.paidBy,
+          paymentMethod: "Credit card",
+          cardLast4: payment.cardLast4,
+        };
+        paidRecord = normalizePaymentRecord({
+          ...record,
+          paidOn: balanceToBePaid === 0 ? paidOn : null,
+          amountPaid,
+          balanceToBePaid,
+          paidBy: payment.paidBy,
+          paymentMethod: "Credit card",
+          cardLast4: payment.cardLast4,
+          paymentEvents: [...(record.paymentEvents || []), paymentEvent],
+        }, child, child.paymentInfo || {});
+        return paidRecord;
+      });
+
+      return { ...child, paymentInfo: { ...child.paymentInfo, paymentHistory } };
+    });
+
+    updatePaymentChildren(updatedChildren);
+    return paidRecord;
+  }
+
+  function updateChildCaretakers(childId, updateCaretakers) {
+    const updatedChildren = children.map((child) => {
+      if (child.childId !== childId) return child;
+
+      return {
+        ...child,
+        additionalCaretakers: updateCaretakers(child.additionalCaretakers || []),
       };
     });
 
@@ -173,52 +266,12 @@ export default function useChildren() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedChildren));
   }
 
-  function addChildPaymentRecord(firstName, lastName, payment) {
-    const recordedAt = new Date().toISOString();
-    const recordedBy = sessionStorage.getItem("smart-children-role") || "Staff";
-    let addedRecord;
+  function addChildCaretaker(childId, caretaker) {
+    updateChildCaretakers(childId, (caretakers) => [...caretakers, caretaker]);
+  }
 
-    const updatedChildren = children.map((child) => {
-      if (child.firstName !== firstName || child.lastName !== lastName) {
-        return child;
-      }
-
-      const paymentInfo = child.paymentInfo || {};
-      const paymentHistory = paymentInfo.paymentHistory || [];
-      const totalPaid = paymentHistory.reduce(
-        (sum, entry) => sum + Number(entry.amountPaid ?? 0),
-        0
-      );
-      const amountPaid = Number(payment.amountPaid ?? 0);
-      const amountDue = Number(paymentInfo.amountDue ?? 0);
-      const balanceToBePaid = Math.max(amountDue - totalPaid - amountPaid, 0);
-
-      addedRecord = normalizePaymentRecord({
-        ...payment,
-        paymentId: createPaymentId(),
-        paidOn: payment.paidOn || payment.date,
-        amountPaid,
-        balanceToBePaid,
-        dueOn: paymentInfo.dueOn,
-        amountDue,
-        recordedAt,
-        recordedBy,
-      }, child, paymentInfo);
-
-      const nextPaymentInfo = {
-        ...paymentInfo,
-        paidOn: addedRecord.paidOn,
-        amountPaid: totalPaid + amountPaid,
-        balanceToBePaid,
-        paymentHistory: [...paymentHistory, addedRecord],
-      };
-
-      return { ...child, paymentInfo: nextPaymentInfo };
-    });
-
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedChildren));
-    setChildren(updatedChildren);
-    return addedRecord;
+  function removeChildCaretaker(childId, caretakerIndex) {
+    updateChildCaretakers(childId, (caretakers) => caretakers.filter((_, index) => index !== caretakerIndex));
   }
 
   function recordAttendance(input) {
@@ -231,5 +284,15 @@ export default function useChildren() {
     setChildren(updatedChildren);
   }
 
-  return { children, addChild, removeChild, updateChildPaymentInfo, addChildPaymentRecord, recordAttendance };
+  return {
+    children,
+    addChild,
+    removeChild,
+    addChildPaymentDue,
+    updateChildPaymentRecord,
+    payChildPaymentRecord,
+    addChildCaretaker,
+    removeChildCaretaker,
+    recordAttendance,
+  };
 }

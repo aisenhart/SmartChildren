@@ -40,6 +40,7 @@ export const sampleUsers = [
   },
 
   {
+    id: "ebrooks00",
     username: "ebrooks00",
     role: "Staff",
     isPrimaryCaretaker: false,
@@ -48,6 +49,19 @@ export const sampleUsers = [
     email: "elena@example.com",
     phone: "972-555-0103",
     address: "",
+    isArchived: false,
+  },
+
+  {
+    id: "mrivera24",
+    username: "mrivera24",
+    role: "Caretaker",
+    isPrimaryCaretaker: false,
+    firstName: "Maria",
+    lastName: "Rivera",
+    email: "maria.rivera@example.com",
+    phone: "469-555-0199",
+    address: "123 Example Lane, Dallas, TX 75201",
     isArchived: false,
   },
 ];

@@ -110,6 +110,243 @@ grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   overflow-wrap: anywhere;
 }
 
+.profileHeader {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 20px 0 24px;
+}
+
+.profileHeader h1 { margin: 0; }
+.profileHeader .description { margin: 8px 0 0; }
+
+.profileBalance {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 16px;
+  background: #f9f7f4; /* Matches .paymentSummary background */
+  border: 1px solid #e9e2d9;
+  border-left: 4px solid #b75340; /* Terracotta accent stripe */
+  border-radius: 6px;
+}
+
+.profileBalance span {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #655e58;
+}
+
+.profileBalance strong {
+  color: #4a4641;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.profileTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid #ded6cc;
+}
+
+.profileTab,
+.profileTabActive {
+  min-height: 42px;
+  margin: 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: #655e58;
+  font-weight: 700;
+}
+
+.profileTab:hover { background: #f7f3ee; }
+.profileTabActive { border-bottom-color: #b75340; color: #974332; }
+
+.profileGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.85fr);
+  gap: 20px;
+}
+
+.profileSub {
+   font-family: "Homemade Apple", cursive;
+}
+
+.caretakerSection {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.caretakerForm {
+  width: 100%;
+}
+
+.caretakerTableCard {
+  overflow: hidden;
+}
+
+.caretakerTableCard .table {
+  min-width: 680px;
+  font-size: 0.8125rem;
+}
+
+.caretakerTableCard .table th,
+.caretakerTableCard .table td {
+  padding: 10px 12px;
+}
+
+.caretakerTable {
+  width: 100%;
+  min-width: 760px;
+  table-layout: fixed;
+}
+
+.caretakerTable th,
+.caretakerTable td {
+  overflow-wrap: anywhere;
+}
+
+.caretakerNameColumn { width: 25%; }
+.caretakerEmailColumn { width: 35%; }
+.caretakerPhoneColumn { width: 25%; }
+.caretakerProfileColumn { width: 15%; }
+
+.caretakerTableWithActions .caretakerNameColumn { width: 22%; }
+.caretakerTableWithActions .caretakerEmailColumn { width: 31%; }
+.caretakerTableWithActions .caretakerPhoneColumn { width: 22%; }
+.caretakerTableWithActions .caretakerProfileColumn { width: 12%; }
+.caretakerActionsColumn { width: 13%; }
+
+.profileCard {
+  min-width: 0;
+  margin: 0;
+  padding: 24px;
+}
+
+.profileCard h2 { margin: 0 0 20px; font-size: 1.125rem; }
+.profileCard > p { color: #655e58; }
+
+.sectionHeading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.sectionHeading h2 { margin-bottom: 6px; }
+.sectionHeading p { margin: 0; color: #655e58; }
+.sectionHeading > strong { white-space: nowrap; color: #4a4641; }
+
+.caretakerCard {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  min-height: 0;
+  padding: 16px;
+  border: 1px solid #ded6cc;
+  border-radius: 8px;
+  background: #ffffff;
+  text-align: left;
+}
+
+.caretakerCard:hover { border-color: #b75340; background: #fffaf7; }
+.caretakerCard span { color: #655e58; font-size: 0.9rem; }
+.caretakerCard small { color: #974332; font-weight: 700; }
+
+.caretakerList { display: grid; gap: 12px; }
+.caretakerRow { display: flex; align-items: center; gap: 10px; }
+.caretakerRow .caretakerCard { flex: 1; }
+.removeCaretakerButton { 
+  background: #fff0ed;
+  border: 1px solid #d9aaa3;
+  color: #8e2c22;
+}
+
+.profileForm {
+  display: grid;
+  gap: 16px;
+  margin-top: 25px;
+}
+
+.profileForm label {
+  margin: 0;
+  font-weight: 600;
+}
+
+.profileForm input[aria-invalid="true"] {
+  border-color: #8e2c22;
+}
+
+.fieldError {
+  margin: 0;
+  color: #8e2c22;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.formGrid label { display: grid; gap: 8px; }
+
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(45 40 37 / 45%);
+}
+
+.profileModal {
+  position: relative;
+  width: min(100%, 520px);
+  padding: 32px;
+  border: 1px solid #ded6cc;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 18px 50px rgb(45 40 37 / 20%);
+}
+
+.profileModal h2 { margin: 0 0 24px; }
+.modalClose { position: absolute; top: 12px; right: 12px; min-width: 40px; padding: 4px 10px; font-size: 1.5rem; }
+
+.confirmationActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.confirmApproveButton,
+.confirmRejectButton {
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 6px;
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.confirmApproveButton { background: #059669; }
+.confirmApproveButton:hover { background: #047857; }
+.confirmRejectButton { background: #dc2626; }
+.confirmRejectButton:hover { background: #b91c1c; }
+
 .profilePanel {
   margin: 24px 0 0;
   padding: 24px;
@@ -156,6 +393,13 @@ grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   .details { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .details dd:not(:last-child) { margin-bottom: 12px; }
   .profileActions { flex-direction: column; align-items: stretch; }
+  .profileHeader,
+  .profileGrid { grid-template-columns: minmax(0, 1fr); }
+  .profileHeader { align-items: start; flex-direction: column; }
+  .profileBalance { width: 100%; }
+  .formGrid { grid-template-columns: minmax(0, 1fr); }
+  .caretakerRow { align-items: stretch; flex-direction: column; }
+  .removeCaretakerButton { width: 100%; }
 }
 
 .form {
@@ -199,6 +443,19 @@ grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 
 .table tbody tr:hover {
   background-color: #f8fafc;
+}
+
+.tableAction {
+  min-height: 0;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: #974332;
+  font-weight: 700;
+}
+
+.tableAction:hover {
+  background: #fff0ed;
 }
 
 /*Pagination*/
@@ -248,4 +505,9 @@ grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   cursor: not-allowed;
   opacity: 1; 
   -webkit-text-fill-color: #6c757d;
+}
+
+.desciptionNote {
+  font-style: italic;
+  margin: 0;
 }

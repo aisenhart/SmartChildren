@@ -12,6 +12,6 @@ function paymentDateValue(value) {
 
 export function sortPaymentHistory(paymentHistory) {
   return [...paymentHistory].sort((a, b) =>
-    paymentDateValue(b.paidOn || b.date) - paymentDateValue(a.paidOn || a.date)
+    paymentDateValue(b.paidOn || b.dueOn || b.date) - paymentDateValue(a.paidOn || a.dueOn || a.date)
   );
 }
