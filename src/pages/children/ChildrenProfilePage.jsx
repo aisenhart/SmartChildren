@@ -3,19 +3,38 @@ import { Link, useParams } from "react-router-dom";
 import { sortPaymentHistory } from "../../helpers/payments";
 import styles from "../users/Users.module.css";
 
-const DATE_PATTERN = /^\d{2}-\d{2}-\d{4}$/;
-const CARD_PATTERN = /^\d{13,19}$/;
+const CARD_PATTERN = /^\d{16}$/;
 const NAME_PATTERN = /^(?=.*[A-Za-z].*[A-Za-z])[A-Za-z]+(?:[ '-][A-Za-z]+)*$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_PATTERN = /^[1-9]\d{9}$/;
+const MONEY_PATTERN = /^\d+(\.\d{1,2})?$/;
 
 function formatDateDisplay(value) {
   if (!value) return "—";
+
+  // Handle Date objects directly
+  if (value instanceof Date && !isNaN(value)) {
+    const month = String(value.getMonth() + 1).padStart(2, "0");
+    const day = String(value.getDate()).padStart(2, "0");
+    const year = value.getFullYear();
+    return `${month}-${day}-${year}`;
+  }
+
   const text = String(value).trim();
+
+  // Match YYYY-MM-DD
   if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
     const [year, month, day] = text.split("-");
     return `${month}-${day}-${year}`;
   }
+
+  // Handle ISO strings or date-time strings starting with YYYY-MM-DD
+  const isoMatch = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    const [, year, month, day] = isoMatch;
+    return `${month}-${day}-${year}`;
+  }
+
   return text;
 }
 
@@ -27,7 +46,64 @@ function caretakerName(caretaker) {
   return caretaker?.fullName || [caretaker?.firstName, caretaker?.lastName].filter(Boolean).join(" ") || "Unnamed caretaker";
 }
 
-export default function ChildrenProfilePage({ children = [], addChildPaymentRecord, addChildCaretaker, removeChildCaretaker, basePath = "/staff/directory" }) {
+function StaffPaymentLedger({ child, paymentHistory, addChildPaymentDue, updateChildPaymentRecord }) {
+  const [due, setDue] = useState({ dueOn: "", amountDue: "" });
+  const [editingId, setEditingId] = useState(null);
+  const [editValues, setEditValues] = useState({ dueOn: "", amountDue: "" });
+  const [error, setError] = useState("");
+
+  function validate(values) {
+    if (!values.dueOn || Number.isNaN(new Date(`${values.dueOn}T00:00:00`).getTime())) return "Enter a valid payment due date.";
+    if (!MONEY_PATTERN.test(String(values.amountDue)) || Number(values.amountDue) <= 0) return "Enter an amount greater than zero.";
+    return "";
+  }
+
+  function addDue(event) {
+    event.preventDefault();
+    const nextError = validate(due);
+    setError(nextError);
+    if (nextError) return;
+    addChildPaymentDue(child.childId, due.dueOn, due.amountDue);
+    setDue({ dueOn: "", amountDue: "" });
+  }
+
+  function saveEdit(event) {
+    event.preventDefault();
+    const nextError = validate(editValues);
+    setError(nextError);
+    if (nextError) return;
+    updateChildPaymentRecord(child.childId, editingId, editValues);
+    setEditingId(null);
+    setError("");
+  }
+
+  return <>
+    <form className={styles.profileForm} onSubmit={addDue} noValidate>
+      <div className={styles.formGrid}>
+        <label>Payment Due On*<input type="date" value={due.dueOn} onChange={(event) => setDue({ ...due, dueOn: event.target.value })} /></label>
+        <label>Amount Due ($)*<input type="number" min="0.01" step="0.01" value={due.amountDue} onChange={(event) => setDue({ ...due, amountDue: event.target.value })} /></label>
+      </div>
+      {error && <p className={styles.fieldError} role="alert">{error}</p>}
+      <button className={styles.saveButton} type="submit">Add Payment Due</button>
+      <span></span>
+    </form>
+    <div className={styles.tableScroll}>
+      <table className={styles.table} aria-label="Payment ledger">
+        <thead><tr><th>Due on</th><th>Amount due</th><th>Paid on</th><th>Amount paid</th><th>Balance</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>{paymentHistory.map((record) => {
+          const isPaid = Number(record.balanceToBePaid) <= 0;
+          return <tr key={record.paymentId}>
+            {editingId === record.paymentId ? <><td><input type="date" value={editValues.dueOn} onChange={(event) => setEditValues({ ...editValues, dueOn: event.target.value })} /></td><td><input type="number" min="0.01" step="0.01" value={editValues.amountDue} onChange={(event) => setEditValues({ ...editValues, amountDue: event.target.value })} /></td></> : <><td>{formatDateDisplay(record.dueOn)}</td><td>${Number(record.amountDue).toFixed(2)}</td></>}
+            <td>{formatDateDisplay(record.paidOn)}</td><td>${Number(record.amountPaid).toFixed(2)}</td><td>${Number(record.balanceToBePaid).toFixed(2)}</td><td>{isPaid ? "Paid" : "Unpaid"}</td>
+            <td>{isPaid ? "Locked" : editingId === record.paymentId ? <><button type="button" onClick={saveEdit}>Save</button> <button type="button" onClick={() => setEditingId(null)}>Cancel</button></> : <button type="button" onClick={() => { setEditingId(record.paymentId); setEditValues({ dueOn: record.dueOn, amountDue: String(record.amountDue) }); }}>Edit</button>}</td>
+          </tr>;
+        })}</tbody>
+      </table>
+    </div>
+  </>;
+}
+
+export default function ChildrenProfilePage({ children = [], users = [], payChildPaymentRecord, addChildPaymentDue, updateChildPaymentRecord, addChildCaretaker, removeChildCaretaker, basePath = "/staff/directory" }) {
   const { childId, firstName, lastName } = useParams();
   const child = childId ? children.find((item) => item.childId === childId) : children.find((item) => item.firstName === firstName && item.lastName === lastName);
   const isCaretakerView = basePath === "/caretaker/children";
@@ -35,16 +111,23 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
   const [selectedCaretaker, setSelectedCaretaker] = useState(null);
   const [caretakerForm, setCaretakerForm] = useState({ firstName: "", lastName: "", role: "Caretaker", email: "", phone: "", mailingAddress: "" });
   const [caretakerErrors, setCaretakerErrors] = useState({});
-  const [payment, setPayment] = useState({ date: "", amountPaid: "", cardNumber: "", expiry: "", cvv: "" });
-  const [paymentError, setPaymentError] = useState("");
+  const [payment, setPayment] = useState({ paymentId: "", amountPaid: "", nameOnCard: "", cardNumber: "", expiry: "", cvv: "" });
+  const [paymentErrors, setPaymentErrors] = useState({});
   const [paymentSuccess, setPaymentSuccess] = useState("");
   const [caretakerPage, setCaretakerPage] = useState(1);
   const [caretakerConfirmation, setCaretakerConfirmation] = useState(null);
 
   const paymentHistory = useMemo(() => (Array.isArray(child?.paymentInfo?.paymentHistory) ? sortPaymentHistory(child.paymentInfo.paymentHistory) : []), [child]);
+  const caretakerPaymentHistory = paymentHistory.flatMap((entry) => (
+    entry.paymentEvents?.length
+      ? entry.paymentEvents.map((event) => ({ ...event, paymentId: entry.paymentId, balanceToBePaid: entry.balanceToBePaid }))
+      : entry.paidOn
+        ? [{ ...entry, paymentId: entry.paymentId }]
+        : []
+  ));
   const totalPaid = paymentHistory.reduce((sum, entry) => sum + Number(entry.amountPaid || 0), 0);
-  const amountDue = Number(child?.paymentInfo?.amountDue || 0);
-  const remainingBalance = Math.max(amountDue - totalPaid, 0);
+  const amountDue = paymentHistory.reduce((sum, entry) => sum + Number(entry.amountDue || 0), 0);
+  const remainingBalance = paymentHistory.reduce((sum, entry) => sum + Number(entry.balanceToBePaid || 0), 0);
 
   if (!child || child.isArchived) {
     return <div className={`${styles.page} ${styles.profilePage}`}><h1>Child not found</h1><Link to={isCaretakerView ? "/caretaker/children" : "/staff/directory"}>Back to children</Link></div>;
@@ -91,6 +174,16 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
     event.preventDefault();
     const fields = ["firstName", "lastName", "role", "email", "phone", "mailingAddress"];
     const nextErrors = Object.fromEntries(fields.map((field) => [field, validateCaretakerField(field, caretakerForm[field])]));
+    const hasCaretakerAccount = users.some((user) =>
+      user.role === "Caretaker" &&
+      !user.isArchived &&
+      user.firstName?.trim().toLowerCase() === caretakerForm.firstName.trim().toLowerCase() &&
+      user.lastName?.trim().toLowerCase() === caretakerForm.lastName.trim().toLowerCase() &&
+      user.email?.trim().toLowerCase() === caretakerForm.email.trim().toLowerCase()
+    );
+    if (!hasCaretakerAccount) {
+      nextErrors.email = "This caretaker must have an existing Caretaker account. Request an account first and wait for confirmation.";
+    }
     setCaretakerErrors(nextErrors);
     if (Object.values(nextErrors).some(Boolean)) {
       return;
@@ -126,24 +219,54 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
 
   function handlePaymentChange(event) {
     setPayment((current) => ({ ...current, [event.target.name]: event.target.value }));
-    setPaymentError("");
+    setPaymentErrors((current) => ({ ...current, [event.target.name]: "", submit: "" }));
     setPaymentSuccess("");
+  }
+
+  function validatePaymentField(field, value) {
+    const trimmedValue = (field === "nameOnCard" ? caretakerName(primaryCaretaker) : value).trim();
+    if (!trimmedValue) return "This field is required.";
+
+    if (field === "paymentId" && !paymentHistory.some((record) => record.paymentId === trimmedValue && Number(record.balanceToBePaid) > 0)) return "Select an Open Payment Due.";
+    if (field === "amountPaid") {
+      const selectedRecord = paymentHistory.find((record) => record.paymentId === payment.paymentId);
+      const amount = Number(trimmedValue);
+      if (!Number.isFinite(amount) || amount <= 0 || amount > Number(selectedRecord?.balanceToBePaid || 0)) return "Enter an amount greater than zero that does not exceed the balance.";
+    }
+    if (field === "nameOnCard" && !NAME_PATTERN.test(trimmedValue)) return "Enter a valid name on the card.";
+    if (field === "cardNumber" && !CARD_PATTERN.test(trimmedValue.replace(/\s/g, ""))) {
+      return "Enter a valid credit card number.";
+    }
+    if (field === "expiry") {
+      const match = /^(\d{2})\/(\d{2})$/.exec(trimmedValue);
+      const now = new Date();
+      const expiration = match && new Date(2000 + Number(match[2]), Number(match[1]), 0);
+      if (!match || Number(match[1]) < 1 || Number(match[1]) > 12 || expiration <= now) return "Enter a future expiration date in MM/YY format.";
+    }
+    if (field === "cvv" && !/^\d{3,4}$/.test(trimmedValue)) {
+      return "Enter a 3 or 4 digit security code.";
+    }
+    return "";
+  }
+
+  function handlePaymentBlur(event) {
+    const { name, value } = event.target;
+    setPaymentErrors((current) => ({ ...current, [name]: validatePaymentField(name, value) }));
   }
 
   function handlePayment(event) {
     event.preventDefault();
-    const cardNumber = payment.cardNumber.replace(/\s/g, "");
-    const amountPaid = Number(payment.amountPaid);
-    if (!DATE_PATTERN.test(payment.date)) return setPaymentError("Enter the payment date in MM-DD-YYYY format.");
-    if (!Number.isFinite(amountPaid) || amountPaid <= 0 || amountPaid > remainingBalance) return setPaymentError("Enter an amount greater than zero that does not exceed the remaining balance.");
-    if (!CARD_PATTERN.test(cardNumber)) return setPaymentError("Enter a valid credit card number.");
-    if (!/^\d{2}\/\d{2}$/.test(payment.expiry) || !/^\d{3,4}$/.test(payment.cvv)) return setPaymentError("Enter a valid card expiration date and security code.");
+    const fields = ["paymentId", "amountPaid", "nameOnCard", "cardNumber", "expiry", "cvv"];
+    const nextErrors = Object.fromEntries(fields.map((field) => [field, validatePaymentField(field, payment[field])]));
+    setPaymentErrors(nextErrors);
+    if (Object.values(nextErrors).some(Boolean)) return;
 
-    addChildPaymentRecord(child.firstName, child.lastName, { paidOn: payment.date, paidBy: caretakerName(primaryCaretaker), amountPaid, paymentMethod: "Credit card", cardLast4: cardNumber.slice(-4) });
-    setPayment({ date: "", amountPaid: "", cardNumber: "", expiry: "", cvv: "" });
-    setPaymentError("");
+    const cardNumber = payment.cardNumber.replace(/\s/g, "");
+    payChildPaymentRecord(child.childId, payment.paymentId, { amountPaid: Number(payment.amountPaid), paidBy: caretakerName(primaryCaretaker), cardLast4: cardNumber.slice(-4) });
+    setPayment({ paymentId: "", amountPaid: "", nameOnCard: "", cardNumber: "", expiry: "", cvv: "" });
+    setPaymentErrors({});
     setPaymentSuccess("Credit card payment recorded successfully.");
-    setActiveSection("history");
+    setPaymentSuccess("Credit card payment recorded successfully.");
   }
 
   return (
@@ -155,9 +278,9 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
       </div>
 
       <nav className={styles.profileTabs} aria-label="Child profile sections">
-        {["overview", "caretakers", ...(isCaretakerView ? ["payment"] : []), "history"].map((section) => 
+        { ["overview", "caretakers", ...(isCaretakerView ? ["payment"] : []), ...(!isCaretakerView ? ["records"] : []), "history"].map((section) => 
         <button key={section} type="button" className={activeSection === section ? styles.profileTabActive : styles.profileTab} 
-        onClick={() => setActiveSection(section)}>{section === "overview" ? "Overview" : section === "caretakers" ? "Caretakers" : section === "payment" ? "Make a Payment" : "Payment History"}</button>)}
+        onClick={() => setActiveSection(section)}>{section === "overview" ? "Overview" : section === "caretakers" ? "Caretakers" : section === "payment" ? "Make a Payment" : section === "records" ? "Payment Records and Management" : "Payment History"}</button>)}
       </nav>
 
       {activeSection === "overview" && <section className={styles.profileGrid}>
@@ -179,6 +302,7 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
         <form className={`${styles.panel} ${styles.profileCard} ${styles.profileForm} ${styles.caretakerForm}`} 
             onSubmit={handleAddCaretaker} noValidate>
                 <h2>Add a New Caretaker</h2>
+                <p className={styles.desciptionNote}>Note* Only Caretakers with an existing account can be added. They must request an account and wait for confirmation before adding them here.</p>
                 {[["firstName", "First name"], ["lastName", "Last name"], ["role", "Role"], ["email", "Email"], ["phone", "Phone"], ["mailingAddress", "Mailing address"]].map(([name, label]) => <label key={name}>{label}*
                     <input 
                         name={name} 
@@ -192,9 +316,33 @@ export default function ChildrenProfilePage({ children = [], addChildPaymentReco
                         <button className={styles.saveButton} type="submit">Add Caretaker</button></form>}
       </section>}
 
-      {activeSection === "payment" && isCaretakerView && <form className={`${styles.panel} ${styles.profileCard} ${styles.profileForm}`} onSubmit={handlePayment}><div className={styles.sectionHeading}><div><h2>Make a Payment</h2><p>Credit card payments only.</p></div><strong>${remainingBalance.toFixed(2)} remaining</strong></div><div className={styles.formGrid}><label>Payment Date*<input name="date" placeholder="MM-DD-YYYY" value={payment.date} onChange={handlePaymentChange} /></label><label>Amount Paid*<input name="amountPaid" type="number" min="0.01" step="0.01" value={payment.amountPaid} onChange={handlePaymentChange} /></label><label>Credit Card Number*<input name="cardNumber" inputMode="numeric" autoComplete="cc-number" value={formatCardNumber(payment.cardNumber)} onChange={handlePaymentChange} /></label><label>Expiration*<input name="expiry" placeholder="MM/YY" autoComplete="cc-exp" value={payment.expiry} onChange={handlePaymentChange} /></label><label>Security Code*<input name="cvv" inputMode="numeric" autoComplete="cc-csc" value={payment.cvv} onChange={handlePaymentChange} /></label></div>{paymentError && <p className={styles.error} role="alert">{paymentError}</p>}{paymentSuccess && <p className={styles.success} role="status">{paymentSuccess}</p>}<button className={styles.saveButton} type="submit">Pay by Credit Card</button></form>}
+      {activeSection === "payment" && isCaretakerView && 
+      <form className={`${styles.panel} ${styles.profileCard} ${styles.profileForm}`} onSubmit={handlePayment}>
+        <div className={styles.sectionHeading}><div><h2>Make a Payment</h2>
+        <p>Credit card payments only.</p></div><strong>${remainingBalance.toFixed(2)} remaining</strong></div>
+        <div className={styles.formGrid}><label>Payment Due*<select name="paymentId" value={payment.paymentId} onChange={handlePaymentChange} onBlur={handlePaymentBlur} aria-invalid={paymentErrors.paymentId ? "true" : "false"}><option value="">Select an Open Due</option>{paymentHistory.filter((record) => Number(record.balanceToBePaid) > 0).map((record) => <option key={record.paymentId} value={record.paymentId}>{formatDateDisplay(record.dueOn)} — ${Number(record.balanceToBePaid).toFixed(2)} remaining</option>)}</select>{paymentErrors.paymentId && <span className={styles.fieldError}>{paymentErrors.paymentId}</span>}</label>
+        <label>Amount to Pay*<input name="amountPaid" type="number" min="0.01" step="0.01" max={paymentHistory.find((record) => record.paymentId === payment.paymentId)?.balanceToBePaid || undefined} value={payment.amountPaid} onChange={handlePaymentChange} onBlur={handlePaymentBlur} placeholder="Enter any amount or pay in full" aria-invalid={paymentErrors.amountPaid ? "true" : "false"} />{paymentErrors.amountPaid && <span className={styles.fieldError}>{paymentErrors.amountPaid}</span>}<button type="button" onClick={() => { const selectedRecord = paymentHistory.find((record) => record.paymentId === payment.paymentId); if (selectedRecord) setPayment((current) => ({ ...current, amountPaid: Number(selectedRecord.balanceToBePaid).toFixed(2) })); }}>Pay full balance</button></label>
+        <label>Name on Card*<input name="nameOnCard" value={caretakerName(primaryCaretaker)} disabled readOnly aria-invalid={paymentErrors.nameOnCard ? "true" : "false"} />{paymentErrors.nameOnCard && <span className={styles.fieldError}>{paymentErrors.nameOnCard}</span>}</label>
+        <label>Credit Card Number*<input name="cardNumber" inputMode="numeric" autoComplete="cc-number" value={formatCardNumber(payment.cardNumber)} onChange={handlePaymentChange} onBlur={handlePaymentBlur} aria-invalid={paymentErrors.cardNumber ? "true" : "false"} />{paymentErrors.cardNumber && <span className={styles.fieldError}>{paymentErrors.cardNumber}</span>}</label>
+        <label>Expiration*<input name="expiry" placeholder="MM/YY" autoComplete="cc-exp" value={payment.expiry} onChange={handlePaymentChange} onBlur={handlePaymentBlur} aria-invalid={paymentErrors.expiry ? "true" : "false"} />{paymentErrors.expiry && <span className={styles.fieldError}>{paymentErrors.expiry}</span>}</label>
+        <label>Security Code*<input name="cvv" inputMode="numeric" autoComplete="cc-csc" value={payment.cvv} onChange={handlePaymentChange} onBlur={handlePaymentBlur} aria-invalid={paymentErrors.cvv ? "true" : "false"} />{paymentErrors.cvv && <span className={styles.fieldError}>{paymentErrors.cvv}</span>}</label>
+        </div>{paymentSuccess && <p className={styles.success} role="status">{paymentSuccess}</p>}<button className={styles.saveButton} type="submit">Pay by Credit Card</button></form>}
 
-      {activeSection === "history" && <section className={`${styles.panel} ${styles.profileCard}`}><div className={styles.sectionHeading}><div><h2>Payment History</h2></div><strong>${totalPaid.toFixed(2)} paid</strong></div>{paymentHistory.length === 0 ? <p>No payment records have been added yet.</p> : <div className={styles.tableScroll}><table className={styles.table} aria-label="Child payment history"><thead><tr><th>Date</th><th>Paid by</th><th>Method</th><th>Amount</th><th>Remaining</th></tr></thead><tbody>{paymentHistory.map((entry, index) => <tr key={`${entry.paymentId || entry.paidOn}-${index}`}><td>{formatDateDisplay(entry.paidOn || entry.date)}</td><td>{entry.paidBy || "—"}</td><td>{entry.paymentMethod || "Credit card"}{entry.cardLast4 ? ` ending ${entry.cardLast4}` : ""}</td><td>${Number(entry.amountPaid || 0).toFixed(2)}</td><td>${Number(entry.balanceToBePaid ?? entry.remainingBalance ?? 0).toFixed(2)}</td></tr>)}</tbody></table></div>}</section>}
+      {activeSection === "records" && !isCaretakerView &&
+      <section className={`${styles.panel} ${styles.profileCard}`}>
+        <div className={styles.sectionHeading}><div><h2>Payment Records and Management</h2><p>Create and manage payment requests and their current balances.</p></div></div>
+        <div className={styles.profileGrid}>
+          <div><span>Total Outstanding Balance: </span><strong>${remainingBalance.toFixed(2)}</strong></div>
+          <div><span>Total Paid to Date: </span><strong>${totalPaid.toFixed(2)}</strong></div>
+        </div>
+        <StaffPaymentLedger child={child} paymentHistory={paymentHistory} addChildPaymentDue={addChildPaymentDue} updateChildPaymentRecord={updateChildPaymentRecord} />
+      </section>}
+
+      {activeSection === "history" &&
+      <section className={`${styles.panel} ${styles.profileCard}`}>
+        <div className={styles.sectionHeading}><div><h2>Payment History</h2><p>Completed payments made by the primary caretaker.</p></div><strong>${totalPaid.toFixed(2)} paid</strong></div>
+        {caretakerPaymentHistory.length === 0 ? <p>No caretaker payments yet.</p> : <div className={styles.tableScroll}><table className={styles.table} aria-label="Child payment history"><thead><tr><th>Paid on</th><th>Paid by</th><th>Method</th><th>Amount paid</th><th>Balance</th></tr></thead><tbody>{caretakerPaymentHistory.map((entry, index) => <tr key={`${entry.paymentId || entry.paidOn}-${index}`}><td>{formatDateDisplay(entry.paidOn)}</td><td>{entry.paidBy || "—"}</td><td>{entry.paymentMethod || "Credit card"}{entry.cardLast4 ? ` ending ${entry.cardLast4}` : ""}</td><td>${Number(entry.amountPaid || 0).toFixed(2)}</td><td>${Number(entry.balanceToBePaid || 0).toFixed(2)}</td></tr>)}</tbody></table></div>}
+      </section>}
 
       {selectedCaretaker && 
         <div className={styles.modalOverlay} role="presentation" 

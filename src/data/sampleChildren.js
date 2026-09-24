@@ -33,23 +33,12 @@ export const sampleChildren = [
 
     paymentInfo: {
       dueOn: "09-30-2026",
-      amountDue: 1125.0,
+      amountDue: 1000.0,
       paidOn: "09-12-2026",
-      amountPaid: 750.0,
-      balanceToBePaid: 375.0,
+      amountPaid: 0.0,
+      balanceToBePaid: 1000.0,
       paymentHistory: [
-        {
-          date: "08-17-2026",
-          paidBy: "Jordan Rivera",
-          amountPaid: 450.0,
-          remainingBalance: 675.0,
-        },
-        {
-          date: "09-12-2026",
-          paidBy: "Jordan Rivera",
-          amountPaid: 300.0,
-          remainingBalance: 375.0,
-        },
+        
       ],
     },
     attendanceRecords: [

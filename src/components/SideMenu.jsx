@@ -1,7 +1,7 @@
 import { NavLink } from "react-router-dom";
 import styles from "./SideMenu.module.css";
 
-export default function SideMenu({ currentUser, logOut, onOpenPasswordModal, role = "Administrator" }) {
+export default function SideMenu({ currentUser, logOut, onOpenPasswordModal, role = "Administrator", isPrimaryCaretaker = false }) {
   const isStaff = role === "Staff";
   const isCaretaker = role === "Caretaker";
 
@@ -56,7 +56,7 @@ export default function SideMenu({ currentUser, logOut, onOpenPasswordModal, rol
             className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ""}`}
             to="/caretaker/children"
           >
-            My Children Directory
+            {isPrimaryCaretaker ? "My Children Directory" : "Caretaker Directory"}
           </NavLink>
           <NavLink
             className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ""}`}

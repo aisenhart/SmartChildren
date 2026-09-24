@@ -273,6 +273,7 @@ grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 .profileForm {
   display: grid;
   gap: 16px;
+  margin-top: 25px;
 }
 
 .profileForm label {
@@ -504,4 +505,9 @@ grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   cursor: not-allowed;
   opacity: 1; 
   -webkit-text-fill-color: #6c757d;
+}
+
+.desciptionNote {
+  font-style: italic;
+  margin: 0;
 }
