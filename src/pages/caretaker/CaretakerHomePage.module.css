@@ -334,3 +334,24 @@
 		grid-template-columns: minmax(0, 1fr);
 	}
 }
+.admissionForm { max-width: 780px; gap: 28px; }
+.admissionForm h2 { margin-bottom: 10px; font-size: 1.125rem; }
+.admissionSection { min-width: 0; margin: 0; padding: 0; border: 0; }
+.admissionSection legend { margin-bottom: 16px; font-size: 1.125rem; font-weight: 600; }
+.admissionGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.admissionField { display: grid; align-content: start; gap: 6px; min-width: 0; }
+.admissionField input { min-width: 0; }
+.admissionField input[aria-invalid="true"] { border-color: #a13027; }
+.fieldError { margin: 0; color: #a13027; font-size: 0.875rem; }
+.caretakerDetails { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 20px; margin-bottom: 0; }
+.caretakerDetails dt { font-weight: 600; }
+.caretakerDetails dd { margin: 0; overflow-wrap: anywhere; }
+.optional { color: #655e58; font-size: 0.875rem; font-weight: 400; }
+.additionalCaretaker { margin: 20px 0; padding: 16px; border: 1px solid #cfc7bd; border-radius: 8px; }
+.additionalCaretaker > .admissionField { margin: 18px 0; }
+.admissionForm section > .secondaryAction { margin-top: 16px; }
+@media (max-width: 600px) {
+  .admissionGrid { grid-template-columns: minmax(0, 1fr); }
+  .caretakerDetails { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .caretakerDetails dd { margin-bottom: 10px; }
+}
