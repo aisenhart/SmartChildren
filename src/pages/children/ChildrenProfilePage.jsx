@@ -205,16 +205,6 @@ export default function ChildrenProfilePage({ children = [], users = [], request
     event.preventDefault();
     const fields = ["firstName", "lastName", "role", "email", "phone", "street", "city", "state", "zipCode"];
     const nextErrors = Object.fromEntries(fields.map((field) => [field, validateCaretakerField(field, caretakerForm[field])]));
-    const hasCaretakerAccount = users.some((user) =>
-      user.role === "Caretaker" &&
-      !user.isArchived &&
-      user.firstName?.trim().toLowerCase() === caretakerForm.firstName.trim().toLowerCase() &&
-      user.lastName?.trim().toLowerCase() === caretakerForm.lastName.trim().toLowerCase() &&
-      user.email?.trim().toLowerCase() === caretakerForm.email.trim().toLowerCase()
-    );
-    if (!hasCaretakerAccount) {
-      nextErrors.email = "This caretaker must have an existing Caretaker account. Request an account first and wait for confirmation.";
-    }
     if ([primaryCaretaker, ...additionalCaretakers].some((person) =>
       person.email?.toLowerCase() === caretakerForm.email.trim().toLowerCase() ||
       (person.firstName?.toLowerCase() === caretakerForm.firstName.trim().toLowerCase() && person.lastName?.toLowerCase() === caretakerForm.lastName.trim().toLowerCase()))) {
@@ -348,7 +338,13 @@ export default function ChildrenProfilePage({ children = [], users = [], request
 
       {activeSection === "overview" && <section className={styles.profileGrid}>
         <div className={`${styles.panel} ${styles.profileCard}`}><h2>Child Information</h2><dl className={styles.details}><dt>First name</dt><dd>{child.firstName || "—"}</dd><dt>Last name</dt><dd>{child.lastName || "—"}</dd><dt>Date of birth</dt><dd>{formatDateDisplay(child.dateOfBirth)}</dd></dl>{isCaretakerView && <div className={styles.profileActions}><button type="button" className={styles.confirmRejectButton} disabled={requests.some((request) => request.childId === child.childId && request.type === "Remove" && request.status === "Pending")} onClick={() => setRemovalOpen(true)}>Request Child Removal</button></div>}</div>
-        <div className={`${styles.panel} ${styles.profileCard}`}><h2>Primary Caretaker</h2><button type="button" className={styles.caretakerCard} onClick={() => setSelectedCaretaker(primaryCaretaker)}><strong>{caretakerName(primaryCaretaker)}</strong><span>{primaryCaretaker.email || "Email not provided"}</span><span>{primaryCaretaker.phone || "Phone not provided"}</span><small>View Profile</small></button></div>
+        <div className={`${styles.panel} ${styles.profileCard}`}><h2>Primary Caretaker</h2>
+          <span className={styles.caretakerCard}>
+            <strong>{caretakerName(primaryCaretaker)}</strong>
+            <span>{primaryCaretaker.email || "Email not provided"}</span>
+            <span>{primaryCaretaker.phone || "Phone not provided"}</span>
+          </span>
+        </div>
       </section>}
 
       {activeSection === "caretakers" && <section className={`${styles.profileGrid} ${styles.caretakerSection}`}>
@@ -365,7 +361,6 @@ export default function ChildrenProfilePage({ children = [], users = [], request
         <form className={`${styles.panel} ${styles.profileCard} ${styles.profileForm} ${styles.caretakerForm}`} 
             onSubmit={handleAddCaretaker} noValidate>
                 <h2>Add a New Caretaker</h2>
-                <p className={styles.desciptionNote}>Note* Only Caretakers with an existing account can be added. They must request an account and wait for confirmation before adding them here.</p>
                   <div className={styles.caretakerFields}>
                     {[["firstName", "First name"], ["lastName", "Last name"], ["role", "Role"], ["email", "Email"], ["phone", "Phone"], ["street", "Street"], ["city", "City"], ["state", "State"], ["zipCode", "ZIP code"]].map(([name, label]) => <label key={name}>{label}*
                     {name === "state" ? <select name={name} value={caretakerForm[name]} onChange={updateCaretakerForm} onBlur={handleCaretakerBlur} aria-invalid={caretakerErrors[name] ? "true" : "false"}>
@@ -382,7 +377,7 @@ export default function ChildrenProfilePage({ children = [], users = [], request
                         disabled={name === "role"} 
                         aria-invalid={caretakerErrors[name] ? "true" : "false"} />}
                         {name === "phone" && <span className={styles.fieldHint}>Format: 469-555-0102</span>}
-                        {caretakerErrors[name] && <span className={styles.fieldError}>{caretakerErrors[name]}</span>}</label>)}
+                        </label>)}
                         </div>
                         <button className={styles.saveButton} type="submit">Add Caretaker</button></form>}
       </section>}

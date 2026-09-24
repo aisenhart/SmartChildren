@@ -58,7 +58,7 @@ export default function CaretakerAdmissionPage({ currentUser, addRequest }) {
   return <div className={styles.page}>
     <header>
       <h1 className={styles.brand}>Admit a Child</h1>
-      <p className={styles.intro}>Request admission for a child aged two through five. Staff will review your request before enrollment.</p>
+      <p className={styles.intro}>Request admission for a child. Staff will review your request before enrollment.</p>
     </header>
     {!currentUser || currentUser.isArchived ? (
       <p role="alert">Your caretaker account is no longer active. Please sign in with an active caretaker account.</p>
