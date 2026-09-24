@@ -64,12 +64,6 @@ export default function SideMenu({ currentUser, logOut, onOpenPasswordModal, rol
           >
             Admit Child
           </NavLink>
-          <NavLink
-            className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ""}`}
-            to="/caretaker/payments"
-          >
-            Payments and Billing
-          </NavLink>
         </>
       );
     }

@@ -5,7 +5,6 @@ import SideMenu from "../components/SideMenu";
 import CaretakerHomePage from "../pages/caretaker/CaretakerHomePage";
 import CaretakerChildrenPage from "../pages/caretaker/CaretakerChildrenPage";
 import CaretakerAdmissionPage from "../pages/caretaker/CaretakerAdmissionPage";
-import CaretakerPaymentsPage from "../pages/caretaker/CaretakerPaymentsPage";
 import ChildrenProfilePage from "../pages/children/ChildrenProfilePage";
 import useChildren from "../hooks/useChildren";
 import useRequests from "../hooks/useRequests";
