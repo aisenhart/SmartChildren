@@ -59,23 +59,23 @@ export default function CaretakerAdmissionPage({ currentUser, addRequest }) {
   }
 
   return <div className={styles.page}>
-    <header className={styles.header}>
-      <h1>Admit a Child</h1>
+    <header>
+      <h1 className={styles.brand}>Admit a Child</h1>
       <p className={styles.intro}>Request admission for a child aged two through five. Staff will review your request before enrollment.</p>
     </header>
     {!currentUser || currentUser.isArchived ? (
       <p role="alert">Your caretaker account is no longer active. Please sign in with an active caretaker account.</p>
     ) : submitted ? (
-      <section className={`${styles.form} ${styles.admissionForm}`} aria-labelledby="admission-success">
+      <section className={`${styles.panel} ${styles.admissionForm}`} aria-labelledby="admission-success">
         <h2 id="admission-success" role="status">Admission request submitted</h2>
         <p>Your request for <strong>{submitted.firstName} {submitted.lastName}</strong> is pending staff review. The child will be enrolled after approval.</p>
-        <div className={styles.formActions}>
-          <button className={styles.primaryAction} onClick={() => { setDraft(emptyChild()); setErrors({}); setSubmitted(null); }}>Request another admission</button>
-          <Link className={styles.secondaryAction} to="/caretaker">Back to home</Link>
+        <div className={styles.admissionActions}>
+          <button className={styles.primaryButton} onClick={() => { setDraft(emptyChild()); setErrors({}); setSubmitted(null); }}>Request another admission</button>
+          <Link className={styles.secondaryButton} to="/caretaker">Back to home</Link>
         </div>
       </section>
     ) : (
-      <form className={`${styles.form} ${styles.admissionForm}`} onSubmit={submit} noValidate>
+      <form className={`${styles.panel} ${styles.admissionForm}`} onSubmit={submit} noValidate>
         <p className={styles.intro}>All fields are required unless marked optional.</p>
         <fieldset className={styles.admissionSection}>
           <legend>Child information</legend>
@@ -111,18 +111,18 @@ export default function CaretakerAdmissionPage({ currentUser, addRequest }) {
                 {field("phone", "Phone", "tel", index)}
               </div>
               {field("mailingAddress", "Mailing address", "text", index)}
-              <button type="button" className={styles.secondaryAction} aria-label={`Remove caretaker ${index + 1}`}
+              <button type="button" className={styles.secondaryButton} aria-label={`Remove caretaker ${index + 1}`}
                 onClick={() => { setDraft((current) => ({ ...current, additionalCaretakers: current.additionalCaretakers.filter((_, row) => row !== index) })); setErrors({}); }}>
                 Remove caretaker
               </button>
             </fieldset>
           ))}
-          <button type="button" className={styles.secondaryAction} onClick={() => setDraft((current) => ({ ...current, additionalCaretakers: [...current.additionalCaretakers, emptyCaretaker()] }))}>Add a caretaker</button>
+          <button type="button" className={styles.secondaryButton} onClick={() => setDraft((current) => ({ ...current, additionalCaretakers: [...current.additionalCaretakers, emptyCaretaker()] }))}>Add a caretaker</button>
         </section>
         {saveError && <p className={styles.fieldError} role="alert">{saveError}</p>}
-        <div className={styles.formActions}>
-          <button className={styles.primaryAction} type="submit">Submit admission request</button>
-          <Link className={styles.secondaryAction} to="/caretaker">Cancel</Link>
+        <div className={styles.admissionActions}>
+          <button className={styles.primaryButton} type="submit">Submit admission request</button>
+          <Link className={styles.secondaryButton} to="/caretaker">Cancel</Link>
         </div>
       </form>
     )}

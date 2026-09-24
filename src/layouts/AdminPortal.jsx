@@ -41,7 +41,7 @@ export default function AdminPortal({ currentUser, logOut, onChangePassword}) {
       <ChangePasswordModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        onChangePassword={(current, next) => onChangePassword(current, next, "Administrator")}      />
+        onChangePassword={(current, next) => onChangePassword(current, next, "Administrator", currentUser.username)}      />
       <main>
         {storageError && <p role="alert">{storageError}</p>}
         <Routes>

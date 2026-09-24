@@ -4,6 +4,36 @@ import AdminPortal from "./layouts/AdminPortal";
 import CaretakerPortal from "./layouts/CaretakerPortal";
 import StaffPortal from "./layouts/StaffPortal";
 import LoginPage from "./pages/LoginPage";
+import { sampleUsers } from "./data/sampleUsers";
+
+const defaultPasswords = {
+  Administrator: "admin123",
+  Staff: "staff123",
+  Caretaker: "caretaker123",
+};
+
+function loadUserPasswords() {
+  try {
+    const savedPasswords = JSON.parse(localStorage.getItem("smart-children-passwords-v1"));
+    if (savedPasswords && typeof savedPasswords === "object" && !Array.isArray(savedPasswords)) {
+      return savedPasswords;
+    }
+
+    const legacyPasswords = {
+      Administrator: localStorage.getItem("adminPassword"),
+      Staff: localStorage.getItem("staffPassword"),
+      Caretaker: localStorage.getItem("caretakerPassword"),
+    };
+
+    return sampleUsers.reduce((passwords, user) => {
+      const legacyPassword = legacyPasswords[user.role];
+      if (legacyPassword) passwords[user.username] = legacyPassword;
+      return passwords;
+    }, {});
+  } catch {
+    return {};
+  }
+}
 
 function homePathForRole(role) {
   if (role === "Administrator") return "/admin";
@@ -24,42 +54,19 @@ function App() {
   const userRole = currentUser?.role;
   const loggedIn = Boolean(currentUser);
 
-  // Persist role password state
-  const [adminPassword, setAdminPassword] = useState(() => {
-    return localStorage.getItem("adminPassword") || "admin123";
-  });
-  const [staffPassword, setStaffPassword] = useState(() => {
-    return localStorage.getItem("staffPassword") || "staff123";
-  });
-  const [caretakerPassword, setCaretakerPassword] = useState(() => {
-    return localStorage.getItem("caretakerPassword") || "caretaker123";
-  });
+  const [userPasswords, setUserPasswords] = useState(loadUserPasswords);
 
-  function handlePasswordChange(currentInput, newPassword, targetRole) {
+  function handlePasswordChange(currentInput, newPassword, targetRole, targetUsername) {
     const activeRole = targetRole || userRole;
-    
-    if (activeRole === "Administrator") {
-      if (currentInput !== adminPassword) return false;
-      localStorage.setItem("adminPassword", newPassword);
-      setAdminPassword(newPassword);
-      return true;
-    }
+    const username = targetUsername || currentUser?.username;
+    const expectedPassword = userPasswords[username] || defaultPasswords[activeRole];
 
-    if (activeRole === "Staff") {
-      if (currentInput !== staffPassword) return false;
-      localStorage.setItem("staffPassword", newPassword);
-      setStaffPassword(newPassword);
-      return true;
-    }
+    if (!username || currentInput !== expectedPassword) return false;
 
-    if (activeRole === "Caretaker") {
-      if (currentInput !== caretakerPassword) return false;
-      localStorage.setItem("caretakerPassword", newPassword);
-      setCaretakerPassword(newPassword);
-      return true;
-    }
-
-    return false;
+    const updatedPasswords = { ...userPasswords, [username]: newPassword };
+    setUserPasswords(updatedPasswords);
+    localStorage.setItem("smart-children-passwords-v1", JSON.stringify(updatedPasswords));
+    return true;
   }
 
   function logIn({ username, firstName, lastName, role }) {
@@ -96,9 +103,8 @@ function App() {
           ) : (
             <LoginPage
               logIn={logIn}
-              adminPassword={adminPassword}
-              staffPassword={staffPassword}
-              caretakerPassword={caretakerPassword}
+              userPasswords={userPasswords}
+              defaultPasswords={defaultPasswords}
             />
           )
         }
