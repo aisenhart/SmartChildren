@@ -327,7 +327,6 @@ export default function ChildrenProfilePage({ children = [], users = [], request
       </nav>
 
       {notice && <p className={styles.success} role="status">{notice}</p>}
-      {isCaretakerView && <button type="button" disabled={requests.some((request) => request.childId === child.childId && request.type === "Remove" && request.status === "Pending")} onClick={() => setRemovalOpen(true)}>Request child removal</button>}
       {removalOpen && <div className={styles.modalOverlay}>
         <section className={styles.profileModal} role="dialog" aria-modal="true" aria-labelledby="remove-child-title">
           <h2 id="remove-child-title">Remove {fullName}?</h2>
@@ -342,13 +341,13 @@ export default function ChildrenProfilePage({ children = [], users = [], request
           }}>Submit removal request</button>
         </section>
       </div>}
-      {activeSection === "attendance" && <section className={styles.panel}>
+      {activeSection === "attendance" && <section className={`${styles.panel} ${styles.profileCard} ${styles.caretakerTableCard}`}>
         <h2>Attendance records</h2>
-        {child.attendanceRecords.length ? <PastAttendanceTable rows={[...child.attendanceRecords].sort((a, b) => Date.parse(b.droppedOffAt) - Date.parse(a.droppedOffAt)).map((visit) => ({ child, visit }))} /> : <p>No attendance records yet.</p>}
+        {child.attendanceRecords.length ? <PastAttendanceTable tableClassName={styles.caretakerTable} rows={[...child.attendanceRecords].sort((a, b) => Date.parse(b.droppedOffAt) - Date.parse(a.droppedOffAt)).map((visit) => ({ child, visit }))} /> : <p>No attendance records yet.</p>}
       </section>}
 
       {activeSection === "overview" && <section className={styles.profileGrid}>
-        <div className={`${styles.panel} ${styles.profileCard}`}><h2>Child Information</h2><dl className={styles.details}><dt>First name</dt><dd>{child.firstName || "—"}</dd><dt>Last name</dt><dd>{child.lastName || "—"}</dd><dt>Date of birth</dt><dd>{formatDateDisplay(child.dateOfBirth)}</dd></dl></div>
+        <div className={`${styles.panel} ${styles.profileCard}`}><h2>Child Information</h2><dl className={styles.details}><dt>First name</dt><dd>{child.firstName || "—"}</dd><dt>Last name</dt><dd>{child.lastName || "—"}</dd><dt>Date of birth</dt><dd>{formatDateDisplay(child.dateOfBirth)}</dd></dl>{isCaretakerView && <div className={styles.profileActions}><button type="button" className={styles.confirmRejectButton} disabled={requests.some((request) => request.childId === child.childId && request.type === "Remove" && request.status === "Pending")} onClick={() => setRemovalOpen(true)}>Request Child Removal</button></div>}</div>
         <div className={`${styles.panel} ${styles.profileCard}`}><h2>Primary Caretaker</h2><button type="button" className={styles.caretakerCard} onClick={() => setSelectedCaretaker(primaryCaretaker)}><strong>{caretakerName(primaryCaretaker)}</strong><span>{primaryCaretaker.email || "Email not provided"}</span><span>{primaryCaretaker.phone || "Phone not provided"}</span><small>View Profile</small></button></div>
       </section>}
 

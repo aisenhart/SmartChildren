@@ -4,8 +4,7 @@ import { validateAdmission } from "../../helpers/admission.js";
 import { formatPhoneNumber } from "../../helpers/userContact.js";
 import styles from "./CaretakerHomePage.module.css";
 
-const emptyChild = () => ({ firstName: "", lastName: "", dateOfBirth: "", additionalCaretakers: [] });
-const emptyCaretaker = () => ({ firstName: "", lastName: "", email: "", phone: "", mailingAddress: "" });
+const emptyChild = () => ({ firstName: "", lastName: "", dateOfBirth: "" });
 
 export default function CaretakerAdmissionPage({ currentUser, addRequest }) {
   const [draft, setDraft] = useState(emptyChild);
@@ -15,25 +14,23 @@ export default function CaretakerAdmissionPage({ currentUser, addRequest }) {
   const feedbackRef = useRef(null);
   const primaryErrors = Object.entries(errors).filter(([name]) => name.startsWith("primaryCaretaker."));
 
-  function updateField(name, value, index) {
-    const path = index === undefined ? name : `additionalCaretakers.${index}.${name}`;
-    setDraft((current) => index === undefined ? { ...current, [name]: value } : {
-      ...current, additionalCaretakers: current.additionalCaretakers.map((person, row) => row === index ? { ...person, [name]: value } : person),
-    });
+  function updateField(name, value) {
+    const path = name;
+    setDraft((current) => ({ ...current, [name]: value }));
     setErrors((current) => ({ ...current, [path]: "" }));
     setSaveError("");
   }
 
-  function field(name, label, type = "text", index) {
-    const path = index === undefined ? name : `additionalCaretakers.${index}.${name}`;
-    const value = index === undefined ? draft[name] : draft.additionalCaretakers[index][name];
+  function field(name, label, type = "text") {
+    const path = name;
+    const value = draft[name];
     return <div className={styles.admissionField} key={name}>
       <label htmlFor={path}>{label}</label>
       <input id={path} name={path} type={type} value={value} required
         autoComplete="off" aria-invalid={Boolean(errors[path])}
         aria-describedby={errors[path] ? `${path}-error` : undefined}
         placeholder={name === "mailingAddress" ? "123 Main St, Dallas, TX 75201" : undefined}
-        onChange={(event) => updateField(name, event.target.value, index)}
+        onChange={(event) => updateField(name, event.target.value)}
         onBlur={() => setErrors((current) => ({ ...current, [path]: validateAdmission(draft, currentUser).errors[path] || "" }))} />
       {errors[path] && <p id={`${path}-error`} className={styles.fieldError}>{errors[path]}</p>}
     </div>;
@@ -97,27 +94,6 @@ export default function CaretakerAdmissionPage({ currentUser, addRequest }) {
           <div ref={feedbackRef} tabIndex={-1}>
             {primaryErrors.length > 0 && <p className={styles.fieldError} role="alert">Your account contact information needs correction before submitting. Ask an administrator to update your profile. {primaryErrors.map(([, message]) => message).join(" ")}</p>}
           </div>
-        </section>
-        <section aria-labelledby="additional-caretakers-heading">
-          <h2 id="additional-caretakers-heading">Additional caretakers <span className={styles.optional}>(optional)</span></h2>
-          <p className={styles.intro}>List anyone else authorized to drop off or pick up this child.</p>
-          {draft.additionalCaretakers.map((person, index) => (
-            <fieldset key={index} className={`${styles.admissionSection} ${styles.additionalCaretaker}`}>
-              <legend>Caretaker {index + 1}</legend>
-              <div className={styles.admissionGrid}>
-                {field("firstName", "First name", "text", index)}
-                {field("lastName", "Last name", "text", index)}
-                {field("email", "Email", "email", index)}
-                {field("phone", "Phone", "tel", index)}
-              </div>
-              {field("mailingAddress", "Mailing address", "text", index)}
-              <button type="button" className={styles.secondaryButton} aria-label={`Remove caretaker ${index + 1}`}
-                onClick={() => { setDraft((current) => ({ ...current, additionalCaretakers: current.additionalCaretakers.filter((_, row) => row !== index) })); setErrors({}); }}>
-                Remove caretaker
-              </button>
-            </fieldset>
-          ))}
-          <button type="button" className={styles.secondaryButton} onClick={() => setDraft((current) => ({ ...current, additionalCaretakers: [...current.additionalCaretakers, emptyCaretaker()] }))}>Add a caretaker</button>
         </section>
         {saveError && <p className={styles.fieldError} role="alert">{saveError}</p>}
         <div className={styles.admissionActions}>
