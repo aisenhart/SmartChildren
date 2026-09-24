@@ -1,10 +1,10 @@
 import { formatDate, formatTime, localDate } from "../helpers/attendance";
 import styles from "./AttendanceTable.module.css";
 
-export default function PastAttendanceTable({ rows }) {
+export default function PastAttendanceTable({ rows, tableClassName = "" }) {
   return (
     <div className={styles.tableScroll} tabIndex={0} role="region" aria-label="Past attendance records">
-      <table className={styles.table}>
+      <table className={`${styles.table} ${tableClassName}`.trim()}>
         <caption className={styles.srOnly}>Past attendance, newest visits first</caption>
         <thead>
           <tr>
