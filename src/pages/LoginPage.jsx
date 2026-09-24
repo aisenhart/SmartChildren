@@ -5,7 +5,7 @@ import AccountRequestForm from "../components/AccountRequestForm";
 import { sampleUsers } from "../data/sampleUsers";
 import styles from "./LoginPage.module.css";
 
-export default function LoginPage({ logIn, adminPassword, staffPassword, caretakerPassword }) {
+export default function LoginPage({ logIn, userPasswords, defaultPasswords }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
@@ -21,11 +21,9 @@ export default function LoginPage({ logIn, adminPassword, staffPassword, caretak
     }
 
     const user = sampleUsers.find((item) => item.username === username && !item.isArchived);
-    const validPassword = user?.role === "Administrator"
-      ? password === adminPassword
-      : user?.role === "Staff"
-        ? password === staffPassword
-        : user?.role === "Caretaker" && password === caretakerPassword;
+    const validPassword = Boolean(user) && password === (
+      userPasswords[user.username] || defaultPasswords[user.role]
+    );
 
     if (!user || !validPassword || !["Administrator", "Staff", "Caretaker"].includes(user.role)) {
       setMessage("The username or password is incorrect.");

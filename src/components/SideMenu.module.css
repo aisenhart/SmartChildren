@@ -37,6 +37,20 @@
   font-size: 0.85rem;
 }
 
+.profileLink {
+  width: fit-content;
+  margin-top: 4px;
+  color: #f0c7ae;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.profileLink:hover,
+.profileLinkActive {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
 .navLink {
   display: block;
   width: 100%;

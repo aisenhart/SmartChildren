@@ -10,6 +10,7 @@ import useRequests from "../hooks/useRequests";
 import useUsers from "../hooks/useUsers";
 import useChildren from "../hooks/useChildren";
 import AttendancePage from "../pages/attendance/AttendancePage";
+import UserProfilePage from "../pages/users/UserProfilePage";
 
 export default function StaffPortal({ currentUser, logOut, onChangePassword }) {
   const { users } = useUsers();
@@ -28,10 +29,11 @@ export default function StaffPortal({ currentUser, logOut, onChangePassword }) {
       <ChangePasswordModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        onChangePassword={(current, next) => onChangePassword(current, next, "Staff")}      />
+        onChangePassword={(current, next) => onChangePassword(current, next, "Staff", currentUser.username)}      />
       <main>
         <Routes>
           <Route index element={<StaffHomePage users={users} requests={requests} children={children} />} />
+          <Route path="profile" element={<UserProfilePage users={users} currentUser={currentUser} isSelfProfile backPath="/staff" />} />
           <Route path="attendance" element={<AttendancePage children={children} recordAttendance={recordAttendance} />} />
           <Route path="directory" element={<ChildrenPage children={children} />} />
           <Route path="directory/:firstName/:lastName" element={<ChildrenProfilePage children={children} addChildPaymentDue={addChildPaymentDue} updateChildPaymentRecord={updateChildPaymentRecord} />} />

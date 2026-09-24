@@ -1,18 +1,20 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { sortPaymentHistory } from "../../helpers/payments";
+import { usStates } from "../../helpers/userContact";
 import styles from "../users/Users.module.css";
 
 const CARD_PATTERN = /^\d{16}$/;
 const NAME_PATTERN = /^(?=.*[A-Za-z].*[A-Za-z])[A-Za-z]+(?:[ '-][A-Za-z]+)*$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_PATTERN = /^[1-9]\d{9}$/;
+const PHONE_PATTERN = /^\d{3}-\d{3}-\d{3}-\d{4}$/;
 const MONEY_PATTERN = /^\d+(\.\d{1,2})?$/;
+const ADDRESS_TEXT_PATTERN = /^(?=(?:.*[A-Za-z]){2})[A-Za-z0-9 .'-]+$/;
+const ZIP_PATTERN = /^\d{5}(?:-\d{4})?$/;
 
 function formatDateDisplay(value) {
   if (!value) return "—";
 
-  // Handle Date objects directly
   if (value instanceof Date && !isNaN(value)) {
     const month = String(value.getMonth() + 1).padStart(2, "0");
     const day = String(value.getDate()).padStart(2, "0");
@@ -36,6 +38,24 @@ function formatDateDisplay(value) {
   }
 
   return text;
+}
+
+function formatPhoneNumber(value) {
+  const digits = value.replace(/\D/g, "").slice(0, 13);
+
+  if (digits.length <= 3) {
+    return digits;
+  }
+
+  if (digits.length <= 6) {
+    return `${digits.slice(0, 3)}-${digits.slice(3)}`;
+  }
+
+  if (digits.length <= 9) {
+    return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
+  }
+
+  return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6, 9)}-${digits.slice(9)}`;
 }
 
 function formatCardNumber(value) {
@@ -80,7 +100,7 @@ function StaffPaymentLedger({ child, paymentHistory, addChildPaymentDue, updateC
   return <>
     <form className={styles.profileForm} onSubmit={addDue} noValidate>
       <div className={styles.formGrid}>
-        <label>Payment Due On*<input type="date" value={due.dueOn} onChange={(event) => setDue({ ...due, dueOn: event.target.value })} /></label>
+          <label>Payment Due On*<input type="date" value={due.dueOn} onChange={(event) => setDue({ ...due, dueOn: event.target.value })} /></label>
         <label>Amount Due ($)*<input type="number" min="0.01" step="0.01" value={due.amountDue} onChange={(event) => setDue({ ...due, amountDue: event.target.value })} /></label>
       </div>
       {error && <p className={styles.fieldError} role="alert">{error}</p>}
@@ -109,7 +129,7 @@ export default function ChildrenProfilePage({ children = [], users = [], payChil
   const isCaretakerView = basePath === "/caretaker/children";
   const [activeSection, setActiveSection] = useState("overview");
   const [selectedCaretaker, setSelectedCaretaker] = useState(null);
-  const [caretakerForm, setCaretakerForm] = useState({ firstName: "", lastName: "", role: "Caretaker", email: "", phone: "", mailingAddress: "" });
+  const [caretakerForm, setCaretakerForm] = useState({ firstName: "", lastName: "", role: "Caretaker", email: "", phone: "", street: "", city: "", state: "", zipCode: "" });
   const [caretakerErrors, setCaretakerErrors] = useState({});
   const [payment, setPayment] = useState({ paymentId: "", amountPaid: "", nameOnCard: "", cardNumber: "", expiry: "", cvv: "" });
   const [paymentErrors, setPaymentErrors] = useState({});
@@ -130,7 +150,14 @@ export default function ChildrenProfilePage({ children = [], users = [], payChil
   const remainingBalance = paymentHistory.reduce((sum, entry) => sum + Number(entry.balanceToBePaid || 0), 0);
 
   if (!child || child.isArchived) {
-    return <div className={`${styles.page} ${styles.profilePage}`}><h1>Child not found</h1><Link to={isCaretakerView ? "/caretaker/children" : "/staff/directory"}>Back to children</Link></div>;
+    return (
+      <div className={`${styles.page} ${styles.profilePage}`}>
+      <h2>Child not found</h2>
+      <Link to={isCaretakerView ? "/caretaker/children" : "/staff/directory"}>
+        <span className="material-symbols-outlined">arrow_back</span>
+        {isCaretakerView ? "Back to My Children" : "Back to Child Directory"}
+      </Link>
+    </div>)
   }
 
   const primaryCaretaker = child.primaryCaretaker || {};
@@ -143,8 +170,11 @@ export default function ChildrenProfilePage({ children = [], users = [], payChil
   const fullName = `${child.firstName} ${child.lastName}`.trim();
 
   function updateCaretakerForm(event) {
-    setCaretakerForm((current) => ({ ...current, [event.target.name]: event.target.value }));
-    setCaretakerErrors((current) => ({ ...current, [event.target.name]: "" }));
+    const { name, value } = event.target;
+    const nextValue = name === "phone" ? formatPhoneNumber(value) : value;
+
+    setCaretakerForm((current) => ({ ...current, [name]: nextValue }));
+    setCaretakerErrors((current) => ({ ...current, [name]: "" }));
   }
 
   function validateCaretakerField(field, value) {
@@ -157,7 +187,16 @@ export default function ChildrenProfilePage({ children = [], users = [], payChil
       return "Enter an email in the format name@example.com.";
     }
     if (field === "phone" && !PHONE_PATTERN.test(trimmedValue)) {
-      return "Enter exactly 10 digits.";
+      return "Enter a phone number in the format 000-000-000-0000.";
+    }
+    if (["street", "city"].includes(field) && !ADDRESS_TEXT_PATTERN.test(trimmedValue)) {
+      return "Enter at least two alphabetic characters.";
+    }
+    if (field === "state" && !usStates.some(([name]) => name === trimmedValue)) {
+      return "Select a state.";
+    }
+    if (field === "zipCode" && !ZIP_PATTERN.test(trimmedValue)) {
+      return "Enter a valid 5-digit ZIP code or ZIP+4.";
     }
     return "";
   }
@@ -172,7 +211,7 @@ export default function ChildrenProfilePage({ children = [], users = [], payChil
 
   function handleAddCaretaker(event) {
     event.preventDefault();
-    const fields = ["firstName", "lastName", "role", "email", "phone", "mailingAddress"];
+    const fields = ["firstName", "lastName", "role", "email", "phone", "street", "city", "state", "zipCode"];
     const nextErrors = Object.fromEntries(fields.map((field) => [field, validateCaretakerField(field, caretakerForm[field])]));
     const hasCaretakerAccount = users.some((user) =>
       user.role === "Caretaker" &&
@@ -190,7 +229,12 @@ export default function ChildrenProfilePage({ children = [], users = [], payChil
     }
     setCaretakerConfirmation({
       type: "add",
-      caretaker: Object.fromEntries(Object.entries(caretakerForm).map(([key, value]) => [key, value.trim()])),
+      caretaker: {
+        ...Object.fromEntries(Object.entries(caretakerForm).map(([key, value]) => [key, value.trim()])),
+        mailingAddress: [caretakerForm.street, caretakerForm.city, `${caretakerForm.state} ${caretakerForm.zipCode}`]
+          .map((value) => value.trim())
+          .join(", "),
+      },
     });
   }
 
@@ -199,7 +243,7 @@ export default function ChildrenProfilePage({ children = [], users = [], payChil
 
     if (caretakerConfirmation.type === "add") {
       addChildCaretaker(child.childId, caretakerConfirmation.caretaker);
-      setCaretakerForm({ firstName: "", lastName: "", role: "Caretaker", email: "", phone: "", mailingAddress: "" });
+      setCaretakerForm({ firstName: "", lastName: "", role: "Caretaker", email: "", phone: "", street: "", city: "", state: "", zipCode: "" });
       setCaretakerErrors({});
       setActiveSection("caretakers");
     } else {
@@ -271,7 +315,9 @@ export default function ChildrenProfilePage({ children = [], users = [], payChil
 
   return (
     <div className={`${styles.page} ${styles.profilePage}`}>
-      <Link to={isCaretakerView ? "/caretaker/children" : "/staff/directory"}>Back to My Children</Link>
+      <Link to={isCaretakerView ? "/caretaker/children" : "/staff/directory"}>
+        Back to {isCaretakerView ? "My Children" : "Child Directory"}
+      </Link>
       <div className={styles.profileHeader}>
         <div><p className={styles.profileSub}>Child Profile</p><h1>{fullName}</h1></div>
         {isCaretakerView && <div className={styles.profileBalance}><span>Balance due</span><strong>${remainingBalance.toFixed(2)}</strong></div>}
@@ -303,16 +349,24 @@ export default function ChildrenProfilePage({ children = [], users = [], payChil
             onSubmit={handleAddCaretaker} noValidate>
                 <h2>Add a New Caretaker</h2>
                 <p className={styles.desciptionNote}>Note* Only Caretakers with an existing account can be added. They must request an account and wait for confirmation before adding them here.</p>
-                {[["firstName", "First name"], ["lastName", "Last name"], ["role", "Role"], ["email", "Email"], ["phone", "Phone"], ["mailingAddress", "Mailing address"]].map(([name, label]) => <label key={name}>{label}*
-                    <input 
+                  <div className={styles.caretakerFields}>
+                    {[["firstName", "First name"], ["lastName", "Last name"], ["role", "Role"], ["email", "Email"], ["phone", "Phone"], ["street", "Street"], ["city", "City"], ["state", "State"], ["zipCode", "ZIP code"]].map(([name, label]) => <label key={name}>{label}*
+                    {name === "state" ? <select name={name} value={caretakerForm[name]} onChange={updateCaretakerForm} onBlur={handleCaretakerBlur} aria-invalid={caretakerErrors[name] ? "true" : "false"}>
+                      <option value="">Select a state</option>
+                      {usStates.map(([name]) => <option key={name} value={name}>{name}</option>)}
+                    </select> : <input 
                         name={name} 
+                      type={name === "phone" ? "tel" : undefined}
+                      maxLength={name === "phone" ? 15 : undefined}
                         value={caretakerForm[name]} 
                         onChange={updateCaretakerForm} 
                         onBlur={handleCaretakerBlur} 
                         readOnly={name === "role"} 
                         disabled={name === "role"} 
-                        aria-invalid={caretakerErrors[name] ? "true" : "false"} />
+                        aria-invalid={caretakerErrors[name] ? "true" : "false"} />}
+                        {name === "phone" && <span className={styles.fieldHint}>Format: 000-000-000-0000</span>}
                         {caretakerErrors[name] && <span className={styles.fieldError}>{caretakerErrors[name]}</span>}</label>)}
+                        </div>
                         <button className={styles.saveButton} type="submit">Add Caretaker</button></form>}
       </section>}
 

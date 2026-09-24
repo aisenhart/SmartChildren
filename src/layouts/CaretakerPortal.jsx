@@ -7,6 +7,7 @@ import CaretakerChildrenPage from "../pages/caretaker/CaretakerChildrenPage";
 import CaretakerDirectoryPage from "../pages/caretaker/CaretakerDirectoryPage";
 import CaretakerAdmissionPage from "../pages/caretaker/CaretakerAdmissionPage";
 import ChildrenProfilePage from "../pages/children/ChildrenProfilePage";
+import UserProfilePage from "../pages/users/UserProfilePage";
 import useChildren from "../hooks/useChildren";
 import useRequests from "../hooks/useRequests";
 import useUsers from "../hooks/useUsers";
@@ -34,11 +35,12 @@ export default function CaretakerPortal({ currentUser, logOut, onChangePassword 
       <ChangePasswordModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        onChangePassword={(current, next) => onChangePassword(current, next, "Caretaker")}
+        onChangePassword={(current, next) => onChangePassword(current, next, "Caretaker", currentUser.username)}
       />
       <main>
         <Routes>
           <Route index element={<CaretakerHomePage currentUser={caretaker} children={children} requests={requests} />} />
+          <Route path="profile" element={<UserProfilePage users={users} currentUser={currentUser} isSelfProfile backPath="/caretaker" />} />
           <Route path="children" element={isPrimaryCaretaker ? <CaretakerChildrenPage children={myChildren} /> : <CaretakerDirectoryPage children={children} currentCaretaker={caretaker} />} />
           <Route path="children/:childId/profile" element={isPrimaryCaretaker ? <ChildrenProfilePage children={myChildren} users={users} payChildPaymentRecord={payChildPaymentRecord} addChildCaretaker={addChildCaretaker} removeChildCaretaker={removeChildCaretaker} basePath="/caretaker/children" /> : <Navigate to="/caretaker/children" replace />} />
           <Route path="requests/new" element={<CaretakerAdmissionPage currentUser={caretaker} addRequest={addRequest} />} />

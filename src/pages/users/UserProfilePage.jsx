@@ -3,18 +3,20 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { formatPhoneNumber } from "../../helpers/userContact";
 import styles from "./Users.module.css";
 
-export default function UserProfilePage({ users, removeUser }) {
+export default function UserProfilePage({ users, removeUser, currentUser, isSelfProfile = false, backPath = "/admin/users" }) {
   const { firstName, lastName } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
   const [error, setError] = useState("");
-  const user = users.find((item) => item.firstName === firstName && item.lastName === lastName);
+  const user = isSelfProfile
+    ? users.find((item) => item.username === currentUser?.username)
+    : users.find((item) => item.firstName === firstName && item.lastName === lastName);
 
   if (!user || user.isArchived) {
     return (
       <div className={`${styles.page} ${styles.profilePage}`}>
         <h1>User not found</h1>
-        <Link to="/admin/users">Back to users</Link>
+        <Link to={backPath}>Back</Link>
       </div>
     );
   }
@@ -41,7 +43,7 @@ export default function UserProfilePage({ users, removeUser }) {
 
   return (
     <div className={`${styles.page} ${styles.profilePage}`}>
-      <Link to="/admin/users">Back to users</Link>
+      <Link to={backPath}>Back</Link>
       <h1>{fullName}</h1>
 
       {location.state?.saved && (
@@ -60,23 +62,25 @@ export default function UserProfilePage({ users, removeUser }) {
           <dt>Phone</dt><dd>{formatPhoneNumber(user.phone ?? "") || "—"}</dd>
           <dt>Mailing address</dt><dd>{user.address || "—"}</dd>
         </dl>
-        <div className={styles.profileActions}>
-          <Link className={styles.editLink} to={`/admin/users/${encodeURIComponent(firstName)}/${encodeURIComponent(lastName)}/edit`}>Edit contact information</Link>
-          <button
-            type="button"
-            className={styles.removeButton}
-            onClick={handleRemove}
-            disabled={Boolean(removalNote)}
-            aria-describedby={removalNote ? "removal-note" : undefined}
-          >
-            Remove user
-          </button>
-        </div>
-        {removalNote && (
-          <p id="removal-note" className={styles.removalNote}>
-            {removalNote}
-          </p>
-        )}
+        {!isSelfProfile && <>
+          <div className={styles.profileActions}>
+            <Link className={styles.editLink} to={`/admin/users/${encodeURIComponent(firstName)}/${encodeURIComponent(lastName)}/edit`}>Edit contact information</Link>
+            <button
+              type="button"
+              className={styles.removeButton}
+              onClick={handleRemove}
+              disabled={Boolean(removalNote)}
+              aria-describedby={removalNote ? "removal-note" : undefined}
+            >
+              Remove user
+            </button>
+          </div>
+          {removalNote && (
+            <p id="removal-note" className={styles.removalNote}>
+              {removalNote}
+            </p>
+          )}
+        </>}
       </section>
     </div>
   );
