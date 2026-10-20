@@ -6,7 +6,7 @@ WHERE FirstName = 'Sam' AND LastName = 'Nguyen';
 
 -- 2. Archive the child
 UPDATE CHILD
-SET IsActive = 0,
+SET IsArchived = 1,
     WithdrawnOn = NOW()
 WHERE FirstName = 'Sam'
   AND LastName = 'Nguyen';

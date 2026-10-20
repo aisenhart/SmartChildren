@@ -6,9 +6,9 @@ WHERE FirstName = 'Sam' AND LastName = 'Nguyen';
 
 -- 2. Add the child
 INSERT INTO CHILD
-    (FirstName, LastName, DateOfBirth, IsActive, EnrolledOn)
+    (FirstName, LastName, DateOfBirth, IsArchived, EnrolledOn)
 VALUES
-    ('Sam', 'Nguyen', '2022-05-03', 1, NOW());
+    ('Sam', 'Nguyen', '2022-05-03', 0, NOW());
 
 -- 3. After
 SELECT * FROM CHILD

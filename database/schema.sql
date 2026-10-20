@@ -74,7 +74,7 @@ CREATE TABLE CHILD (
     FirstName VARCHAR(50) NOT NULL,
     LastName VARCHAR(50) NOT NULL,
     DateOfBirth DATE NOT NULL,
-    IsActive BOOLEAN NOT NULL DEFAULT FALSE,
+    IsArchived BOOLEAN NOT NULL DEFAULT FALSE,
     EnrolledOn DATETIME NULL,
     WithdrawnOn DATETIME NULL,
     PRIMARY KEY (FirstName, LastName)
@@ -192,8 +192,8 @@ INSERT INTO CHILD_CARETAKER
 ('Leo','Rivera','Jordan','Rivera',1),('Mia','Rivera','Jordan','Rivera',1),
 ('Leo','Rivera','Maria','Rivera',0),('Mia','Rivera','Maria','Rivera',0),
 ('Nora','Nguyen','Nina','Nguyen',1);
-UPDATE CHILD SET IsActive=1, EnrolledOn='2026-09-08' WHERE FirstName='Leo' AND LastName='Rivera';
-UPDATE CHILD SET IsActive=1, EnrolledOn='2026-09-08' WHERE FirstName='Mia' AND LastName='Rivera';
+UPDATE CHILD SET IsArchived=0, EnrolledOn='2026-09-08' WHERE FirstName='Leo' AND LastName='Rivera';
+UPDATE CHILD SET IsArchived=0, EnrolledOn='2026-09-08' WHERE FirstName='Mia' AND LastName='Rivera';
 
 INSERT INTO CHILD_ENROLLMENT_REQUEST
 (ChildFirstName,ChildLastName,PrimaryFirstName,PrimaryLastName,RequestType,Status,CreatedOn,ReviewedOn) VALUES
