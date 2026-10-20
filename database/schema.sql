@@ -1,37 +1,32 @@
 -- is demo file. Running this file deletes and rebuilds smart_children.
 -- Run the file in MySQL Workbench
+-- 1. Reset the database
 DROP DATABASE IF EXISTS smart_children;
 
--- TABLES AND RELATIONSHIPS
-CREATE DATABASE smart_children CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_ci;
+-- 2. Create the database and tables
+CREATE DATABASE smart_children;
 USE smart_children;
-SET time_zone = '+00:00';
 
 CREATE TABLE USER_ACCOUNT (
     Username VARCHAR(64) NOT NULL,
     Email VARCHAR(254) NOT NULL,
     Role ENUM('Administrator','Staff','Caretaker') NOT NULL,
     IsArchived BOOLEAN NOT NULL DEFAULT FALSE,
-    CreatedOn DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    ArchivedOn DATETIME(6) NULL,
-    PRIMARY KEY (Username),
-    CONSTRAINT ck_account_email CHECK (Email LIKE '%_@_%._%'),
-    CONSTRAINT ck_account_archive CHECK (
-        (IsArchived = 0 AND ArchivedOn IS NULL) OR
-        (IsArchived = 1 AND ArchivedOn IS NOT NULL AND ArchivedOn >= CreatedOn))
-) ENGINE=InnoDB;
+    CreatedOn DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ArchivedOn DATETIME NULL,
+    PRIMARY KEY (Username)
+);
 
 -- The username connects the login details to the account
 CREATE TABLE USER_LOGIN (
     Username VARCHAR(64) NOT NULL,
-    PasswordHash VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    PasswordHash VARCHAR(255) NOT NULL,
     MustChangePassword BOOLEAN NOT NULL DEFAULT TRUE,
-    LastLoginOn DATETIME(6) NULL,
+    LastLoginOn DATETIME NULL,
     FailedLoginAttempts INT UNSIGNED NOT NULL DEFAULT 0,
     PRIMARY KEY (Username),
-    CONSTRAINT fk_login_account FOREIGN KEY (Username) REFERENCES USER_ACCOUNT (Username),
-    CONSTRAINT ck_login_change CHECK (MustChangePassword IN (0,1))
-) ENGINE=InnoDB;
+    FOREIGN KEY (Username) REFERENCES USER_ACCOUNT (Username)
+);
 
 -- First and last name together identify each caretaker or staff member
 CREATE TABLE CARETAKER_PROFILE (
@@ -42,16 +37,11 @@ CREATE TABLE CARETAKER_PROFILE (
     MailingAddress VARCHAR(255) NOT NULL,
     Email VARCHAR(254) NOT NULL,
     IsArchived BOOLEAN NOT NULL DEFAULT FALSE,
-    ArchivedOn DATETIME(6) NULL,
+    ArchivedOn DATETIME NULL,
     PRIMARY KEY (FirstName, LastName),
-    UNIQUE KEY uq_caretaker_username (Username),
-    CONSTRAINT fk_caretaker_account FOREIGN KEY (Username) REFERENCES USER_ACCOUNT (Username),
-    CONSTRAINT ck_caretaker_name CHECK (CHAR_LENGTH(TRIM(FirstName)) >= 2 AND CHAR_LENGTH(TRIM(LastName)) >= 2),
-    CONSTRAINT ck_caretaker_phone CHECK (REGEXP_LIKE(Phone, '^[1-9][0-9]{9}$')),
-    CONSTRAINT ck_caretaker_email CHECK (Email LIKE '%_@_%._%'),
-    CONSTRAINT ck_caretaker_address CHECK (CHAR_LENGTH(TRIM(MailingAddress)) > 0),
-    CONSTRAINT ck_caretaker_archive CHECK ((IsArchived = 0 AND ArchivedOn IS NULL) OR (IsArchived = 1 AND ArchivedOn IS NOT NULL))
-) ENGINE=InnoDB;
+    UNIQUE (Username),
+    FOREIGN KEY (Username) REFERENCES USER_ACCOUNT (Username)
+);
 
 CREATE TABLE STAFF_PROFILE (
     FirstName VARCHAR(50) NOT NULL,
@@ -59,11 +49,9 @@ CREATE TABLE STAFF_PROFILE (
     Username VARCHAR(64) NOT NULL,
     Phone CHAR(10) NOT NULL,
     PRIMARY KEY (FirstName, LastName),
-    UNIQUE KEY uq_staff_username (Username),
-    CONSTRAINT fk_staff_account FOREIGN KEY (Username) REFERENCES USER_ACCOUNT (Username),
-    CONSTRAINT ck_staff_name CHECK (CHAR_LENGTH(TRIM(FirstName)) >= 2 AND CHAR_LENGTH(TRIM(LastName)) >= 2),
-    CONSTRAINT ck_staff_phone CHECK (REGEXP_LIKE(Phone, '^[1-9][0-9]{9}$'))
-) ENGINE=InnoDB;
+    UNIQUE (Username),
+    FOREIGN KEY (Username) REFERENCES USER_ACCOUNT (Username)
+);
 
 --  added date as part of the key so a person can make more than one request
 CREATE TABLE USER_ACCOUNT_REQUEST (
@@ -74,34 +62,23 @@ CREATE TABLE USER_ACCOUNT_REQUEST (
     Email VARCHAR(254) NOT NULL,
     RequestType ENUM('New','Remove','Reactivate') NOT NULL,
     RequestedRole ENUM('Staff','Caretaker') NOT NULL,
-    CreatedOn DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    ReviewedOn DATETIME(6) NULL,
+    CreatedOn DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ReviewedOn DATETIME NULL,
     Username VARCHAR(64) NULL,
     Status ENUM('Pending','Approved','Rejected') NOT NULL DEFAULT 'Pending',
     PRIMARY KEY (FirstName, LastName, CreatedOn),
-    CONSTRAINT fk_account_request_account FOREIGN KEY (Username) REFERENCES USER_ACCOUNT (Username),
-    CONSTRAINT ck_account_request_phone CHECK (REGEXP_LIKE(Phone, '^[1-9][0-9]{9}$')),
-    CONSTRAINT ck_account_request_email CHECK (Email LIKE '%_@_%._%'),
-    CONSTRAINT ck_account_request_target CHECK (RequestType = 'New' OR Username IS NOT NULL),
-    CONSTRAINT ck_account_request_review CHECK (
-        (Status = 'Pending' AND ReviewedOn IS NULL) OR
-        (Status IN ('Approved','Rejected') AND ReviewedOn IS NOT NULL AND ReviewedOn >= CreatedOn))
-) ENGINE=InnoDB;
+    FOREIGN KEY (Username) REFERENCES USER_ACCOUNT (Username)
+);
 
 CREATE TABLE CHILD (
     FirstName VARCHAR(50) NOT NULL,
     LastName VARCHAR(50) NOT NULL,
     DateOfBirth DATE NOT NULL,
     IsActive BOOLEAN NOT NULL DEFAULT FALSE,
-    EnrolledOn DATETIME(6) NULL,
-    WithdrawnOn DATETIME(6) NULL,
-    PRIMARY KEY (FirstName, LastName),
-    CONSTRAINT ck_child_name CHECK (CHAR_LENGTH(TRIM(FirstName)) >= 2 AND CHAR_LENGTH(TRIM(LastName)) >= 2),
-    CONSTRAINT ck_child_state CHECK (
-        (IsActive = 0 AND EnrolledOn IS NULL AND WithdrawnOn IS NULL) OR
-        (IsActive = 1 AND EnrolledOn IS NOT NULL AND WithdrawnOn IS NULL) OR
-        (IsActive = 0 AND EnrolledOn IS NOT NULL AND WithdrawnOn >= EnrolledOn AND WithdrawnOn IS NOT NULL))
-) ENGINE=InnoDB;
+    EnrolledOn DATETIME NULL,
+    WithdrawnOn DATETIME NULL,
+    PRIMARY KEY (FirstName, LastName)
+);
 
 -- A caretaker can have several children and a child can have several caretakers
 CREATE TABLE CHILD_CARETAKER (
@@ -111,13 +88,11 @@ CREATE TABLE CHILD_CARETAKER (
     CaretakerLastName VARCHAR(50) NOT NULL,
     IsPrimaryCaretaker BOOLEAN NOT NULL DEFAULT FALSE,
     IsArchived BOOLEAN NOT NULL DEFAULT FALSE,
-    ArchivedOn DATETIME(6) NULL,
+    ArchivedOn DATETIME NULL,
     PRIMARY KEY (ChildFirstName, ChildLastName, CaretakerFirstName, CaretakerLastName),
-    CONSTRAINT fk_assignment_child FOREIGN KEY (ChildFirstName, ChildLastName) REFERENCES CHILD (FirstName, LastName),
-    CONSTRAINT fk_assignment_caretaker FOREIGN KEY (CaretakerFirstName, CaretakerLastName) REFERENCES CARETAKER_PROFILE (FirstName, LastName),
-    CONSTRAINT ck_assignment_primary CHECK (IsPrimaryCaretaker IN (0,1)),
-    CONSTRAINT ck_assignment_archive CHECK ((IsArchived = 0 AND ArchivedOn IS NULL) OR (IsArchived = 1 AND ArchivedOn IS NOT NULL))
-) ENGINE=InnoDB;
+    FOREIGN KEY (ChildFirstName, ChildLastName) REFERENCES CHILD (FirstName, LastName),
+    FOREIGN KEY (CaretakerFirstName, CaretakerLastName) REFERENCES CARETAKER_PROFILE (FirstName, LastName)
+);
 
 CREATE TABLE CHILD_ENROLLMENT_REQUEST (
     ChildFirstName VARCHAR(50) NOT NULL,
@@ -126,72 +101,60 @@ CREATE TABLE CHILD_ENROLLMENT_REQUEST (
     PrimaryLastName VARCHAR(50) NOT NULL,
     RequestType ENUM('New','Remove') NOT NULL,
     Status ENUM('Pending','Approved','Rejected') NOT NULL DEFAULT 'Pending',
-    CreatedOn DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    ReviewedOn DATETIME(6) NULL,
+    CreatedOn DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ReviewedOn DATETIME NULL,
     PRIMARY KEY (ChildFirstName, ChildLastName, CreatedOn),
-    CONSTRAINT fk_enrollment_child FOREIGN KEY (ChildFirstName, ChildLastName) REFERENCES CHILD (FirstName, LastName),
-    CONSTRAINT fk_enrollment_primary FOREIGN KEY (PrimaryFirstName, PrimaryLastName) REFERENCES CARETAKER_PROFILE (FirstName, LastName),
-    CONSTRAINT ck_enrollment_review CHECK (
-        (Status = 'Pending' AND ReviewedOn IS NULL) OR
-        (Status IN ('Approved','Rejected') AND ReviewedOn IS NOT NULL AND ReviewedOn >= CreatedOn))
-) ENGINE=InnoDB;
+    FOREIGN KEY (ChildFirstName, ChildLastName) REFERENCES CHILD (FirstName, LastName),
+    FOREIGN KEY (PrimaryFirstName, PrimaryLastName) REFERENCES CARETAKER_PROFILE (FirstName, LastName)
+);
 
 -- Pickup details stay empty until the child is picked up
 CREATE TABLE ATTENDANCE (
     ChildFirstName VARCHAR(50) NOT NULL,
     ChildLastName VARCHAR(50) NOT NULL,
-    DroppedOffAt DATETIME(6) NOT NULL,
+    DroppedOffAt DATETIME NOT NULL,
     DropoffCaretakerFirstName VARCHAR(50) NOT NULL,
     DropoffCaretakerLastName VARCHAR(50) NOT NULL,
     PickupCaretakerFirstName VARCHAR(50) NULL,
     PickupCaretakerLastName VARCHAR(50) NULL,
-    PickedUpAt DATETIME(6) NULL,
+    PickedUpAt DATETIME NULL,
     PRIMARY KEY (ChildFirstName, ChildLastName, DroppedOffAt),
-    CONSTRAINT fk_attendance_dropoff FOREIGN KEY
+    FOREIGN KEY
         (ChildFirstName, ChildLastName, DropoffCaretakerFirstName, DropoffCaretakerLastName)
         REFERENCES CHILD_CARETAKER (ChildFirstName, ChildLastName, CaretakerFirstName, CaretakerLastName),
-    CONSTRAINT fk_attendance_pickup FOREIGN KEY
+    FOREIGN KEY
         (ChildFirstName, ChildLastName, PickupCaretakerFirstName, PickupCaretakerLastName)
-        REFERENCES CHILD_CARETAKER (ChildFirstName, ChildLastName, CaretakerFirstName, CaretakerLastName),
-    CONSTRAINT ck_attendance_pickup CHECK (
-        (PickedUpAt IS NULL AND PickupCaretakerFirstName IS NULL AND PickupCaretakerLastName IS NULL) OR
-        (PickedUpAt IS NOT NULL AND PickupCaretakerFirstName IS NOT NULL AND PickupCaretakerLastName IS NOT NULL AND PickedUpAt >= DroppedOffAt))
-) ENGINE=InnoDB;
+        REFERENCES CHILD_CARETAKER (ChildFirstName, ChildLastName, CaretakerFirstName, CaretakerLastName)
+);
 
 CREATE TABLE BILL (
     ChildFirstName VARCHAR(50) NOT NULL,
     ChildLastName VARCHAR(50) NOT NULL,
     PrimaryFirstName VARCHAR(50) NOT NULL,
     PrimaryLastName VARCHAR(50) NOT NULL,
-    BillDate DATETIME(6) NOT NULL,
+    BillDate DATETIME NOT NULL,
     DueOn DATE NOT NULL,
-    AmountDue DECIMAL(12,2) NOT NULL,
+    AmountDue DECIMAL(12,2) NOT NULL CHECK (AmountDue > 0),
     PRIMARY KEY (ChildFirstName, ChildLastName, BillDate),
-    CONSTRAINT fk_bill_assignment FOREIGN KEY
+    FOREIGN KEY
         (ChildFirstName, ChildLastName, PrimaryFirstName, PrimaryLastName)
-        REFERENCES CHILD_CARETAKER (ChildFirstName, ChildLastName, CaretakerFirstName, CaretakerLastName),
-    CONSTRAINT ck_bill_amount CHECK (AmountDue > 0),
-    CONSTRAINT ck_bill_due CHECK (DueOn >= DATE(BillDate))
-) ENGINE=InnoDB;
+        REFERENCES CHILD_CARETAKER (ChildFirstName, ChildLastName, CaretakerFirstName, CaretakerLastName)
+);
 
 -- Each payment belongs to a bill. PaidOn lets us record separate installments
 CREATE TABLE PAYMENT (
     ChildFirstName VARCHAR(50) NOT NULL,
     ChildLastName VARCHAR(50) NOT NULL,
-    BillDate DATETIME(6) NOT NULL,
-    PaidOn DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    AmountPaid DECIMAL(12,2) NOT NULL,
+    BillDate DATETIME NOT NULL,
+    PaidOn DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    AmountPaid DECIMAL(12,2) NOT NULL CHECK (AmountPaid > 0),
     PRIMARY KEY (ChildFirstName, ChildLastName, BillDate, PaidOn),
-    CONSTRAINT fk_payment_bill FOREIGN KEY (ChildFirstName, ChildLastName, BillDate)
-        REFERENCES BILL (ChildFirstName, ChildLastName, BillDate),
-    CONSTRAINT ck_payment_amount CHECK (AmountPaid > 0),
-    CONSTRAINT ck_payment_date CHECK (PaidOn >= BillDate)
-) ENGINE=InnoDB;
+    FOREIGN KEY (ChildFirstName, ChildLastName, BillDate)
+        REFERENCES BILL (ChildFirstName, ChildLastName, BillDate)
+);
 
--- SAMPLE DATA:
+-- 3. Add the sample data
 USE smart_children;
-SET time_zone = '+00:00';
-START TRANSACTION;
 INSERT INTO USER_ACCOUNT (Username, Email, Role, CreatedOn, IsArchived, ArchivedOn) VALUES
 ('admin','admin@example.com','Administrator','2026-09-01',0,NULL),
 ('amorgan23','avery@example.com','Staff','2026-09-01',0,NULL),
@@ -199,12 +162,13 @@ INSERT INTO USER_ACCOUNT (Username, Email, Role, CreatedOn, IsArchived, Archived
 ('jrivera44','jordan@example.com','Caretaker','2026-09-01',0,NULL),
 ('nnguyen12','nina@example.com','Caretaker','2026-09-01',0,NULL);
 
+-- SHA2 makes a simple password hash for the demo
 INSERT INTO USER_LOGIN (Username, PasswordHash) VALUES
-('admin', 'pbkdf2_sha256$600000$3CCGdWjYigolHamfzxPTXA==$J0nZl3E4Kg3JK+qhY1VDCFa26Xe5c7eJhlGKwLvfJWE='),
-('amorgan23', 'pbkdf2_sha256$600000$skTER5dd1R8JAkmfuBbdgA==$qj2PK98XTlv2ATW+Ti6leIznl+qm+HHUULUvwkftA1E='),
-('ebrooks00', 'pbkdf2_sha256$600000$tVibDd/ooD+xQfMTJi5T4Q==$7MMwEITmeVh4FyaiG/9vUcEwe6ECtfgjWE8TVsd0MJg='),
-('jrivera44', 'pbkdf2_sha256$600000$5pn0/fdeH5+bmyXOJAKHZA==$qD5hxp7K3y+bbxK1wj8TiDt9rZYEZIg0jmNQH2xOSJE='),
-('nnguyen12', 'pbkdf2_sha256$600000$7iA6vwsv2s1qXJFicYv1Yg==$67MqzqhQ+1rAP4TvslCDZ/Jk6y/4LiSDyD5Hun5G6nc=');
+('admin', SHA2('Admin123', 256)),
+('amorgan23', SHA2('Caretaker123', 256)),
+('ebrooks00', SHA2('Staff123', 256)),
+('jrivera44', SHA2('Caretaker123', 256)),
+('nnguyen12', SHA2('Caretaker123', 256));
 
 INSERT INTO STAFF_PROFILE (FirstName,LastName,Username,Phone) VALUES
 ('Avery','Morgan','amorgan23','2145550101'),
@@ -250,4 +214,3 @@ INSERT INTO PAYMENT (ChildFirstName,ChildLastName,BillDate,PaidOn,AmountPaid) VA
 ('Leo','Rivera','2026-10-01','2026-10-05 15:00:00',400.00),
 ('Leo','Rivera','2026-10-01','2026-10-12 15:00:00',200.00),
 ('Mia','Rivera','2026-10-01','2026-10-05 15:01:00',800.00);
-COMMIT;
