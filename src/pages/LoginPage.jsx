@@ -2,7 +2,6 @@ import { useState } from "react";
 import LoginForm from "../components/LoginForm";
 import TwoFactorForm from "../components/TwoFactorForm";
 import AccountRequestForm from "../components/AccountRequestForm";
-import { sampleUsers } from "../data/sampleUsers";
 import styles from "./LoginPage.module.css";
 
 export default function LoginPage({ logIn, userPasswords, defaultPasswords }) {
@@ -13,24 +12,30 @@ export default function LoginPage({ logIn, userPasswords, defaultPasswords }) {
   const [pendingUser, setPendingUser] = useState(null);
   const [requestingAccount, setRequestingAccount] = useState(false);
 
-  function handleLogin(event) {
+  async function handleLogin(event) {
     event.preventDefault();
     if (!username || !password) {
       setMessage("Please enter a username and password.");
       return;
     }
 
-    const user = sampleUsers.find((item) => item.username === username && !item.isArchived);
-    const validPassword = Boolean(user) && password === (
-      userPasswords[user.username] || defaultPasswords[user.role]
-    );
-
-    if (!user || !validPassword || !["Administrator", "Staff", "Caretaker"].includes(user.role)) {
-      setMessage("The username or password is incorrect.");
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        setMessage(response.status === 401 ? "The username or password is incorrect." : body.error || "Unable to sign in.");
+        return;
+      }
+      setPendingUser(await response.json());
+    } catch {
+      setMessage("Cannot reach the server. Please try again.");
       return;
     }
 
-    setPendingUser(user);
     setPassword("");
     setMessage("");
     setNeedsVerification(true);
