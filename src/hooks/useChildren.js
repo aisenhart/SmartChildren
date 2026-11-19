@@ -124,7 +124,6 @@ export default function useChildren() {
       dateOfBirth: request.dateOfBirth,
       primaryCaretaker: request.primaryCaretaker,
       additionalCaretakers: request.additionalCaretakers ?? [],
-      enrolledAt: new Date().toISOString(),
       isArchived: false,
     });
     const existingIndex = children.findIndex(

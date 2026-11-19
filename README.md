@@ -8,13 +8,11 @@ npm install
 npm run dev
 ```
 
-Open the local URL shown by Vite. admin access details are displayed on the login screen
+Open the local URL shown by Vite with the [backend API running](backend/README.md#configure-and-run-the-backend).
 
 ## Sign-in demo
 
-Sign in with `admin` / `admin123`, then enter the email demo code `123456`.
-Staff can sign in with `amorgan23` / `staff123`, then use the same email demo code.
-Caretakers can sign in with `jrivera44` / `caretaker123`, then use the same email demo code.
+To sign in, use an account from the [optional database seed](database/README.md#load-the-optional-test-data) and enter the demo verification code `123456`.
 
 ## Build it
 

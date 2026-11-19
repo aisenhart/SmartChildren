@@ -11,8 +11,11 @@ The backend is an Express API that connects to the MySQL `smart_children` databa
 
 1. Start your local MySQL Server and connect to it in MySQL Workbench.
 2. Open `database/schema.sql` from the repository root and run the entire script.
-3. Refresh the Schemas panel and confirm that `smart_children` was created.
+3. Refresh the **Schemas** panel and confirm that `smart_children` contains empty tables.
 
+Running `schema.sql` rebuilds the database and removes existing records.
+
+For demo accounts and workbook records, configure the backend connection below, then [load the optional test data](../database/README.md#load-the-optional-test-data).
 
 ## Configure and run the backend
 
@@ -23,18 +26,7 @@ cd backend
 npm install
 ```
 
-Create a `backend/.env` file with the connection details for your local MySQL server:
-
-```dotenv
-PORT=5100
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=your_mysql_username
-DB_PASSWORD=your_mysql_password
-DB_NAME=smart_children
-```
-
-Replace the username and password with your MySQL credentials. Keep this file local; `.env` files are ignored by Git.
+On first setup, copy .env.example to `.env` in the `backend` directory. Set `DB_USER` and `DB_PASSWORD` to your local MySQL credentials. Git ignores `.env`.
 
 Start the API from the `backend` directory:
 
