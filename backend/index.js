@@ -1,7 +1,7 @@
 import express from 'express';
 import 'dotenv/config';
 import { pool } from './db.js';
-import controller from './controller.js';
+import routes from './routes/index.js';
 
 const app = express();
 const port = process.env.PORT;
@@ -13,7 +13,7 @@ app.get('/api/health', async (_req, res) => {
   res.json(rows[0]);
 });
 
-app.use('/api', controller);
+app.use('/api', routes);
 
 app.use((err, _req, res, _next) => {
   if (!err.status) console.error(err);
