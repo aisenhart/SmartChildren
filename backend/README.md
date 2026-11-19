@@ -59,3 +59,10 @@ Open the local URL printed by Vite. Its `/api` proxy forwards API calls to `http
 
 - `POST /api/auth/login` — checks a username and password against the database and returns the account details on success.
 - `GET /api/health` — queries the database and returns the child count.
+
+Login requests pass through the auth route, controller, and service. The service uses
+the login credentials and profiles repositories for database access. Logout and
+password changes are not implemented yet.
+
+Run the backend tests with `npm test` from the `backend` directory. They mock
+database queries and do not require a running MySQL server.
