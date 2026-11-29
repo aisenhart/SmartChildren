@@ -1,39 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import AdminPortal from "./layouts/AdminPortal";
 import CaretakerPortal from "./layouts/CaretakerPortal";
 import StaffPortal from "./layouts/StaffPortal";
 import LoginPage from "./pages/LoginPage";
-import { sampleUsers } from "./data/sampleUsers";
-
-const defaultPasswords = {
-  Administrator: "admin123",
-  Staff: "staff123",
-  Caretaker: "caretaker123",
-};
-
-function loadUserPasswords() {
-  try {
-    const savedPasswords = JSON.parse(localStorage.getItem("smart-children-passwords-v1"));
-    if (savedPasswords && typeof savedPasswords === "object" && !Array.isArray(savedPasswords)) {
-      return savedPasswords;
-    }
-
-    const legacyPasswords = {
-      Administrator: localStorage.getItem("adminPassword"),
-      Staff: localStorage.getItem("staffPassword"),
-      Caretaker: localStorage.getItem("caretakerPassword"),
-    };
-
-    return sampleUsers.reduce((passwords, user) => {
-      const legacyPassword = legacyPasswords[user.role];
-      if (legacyPassword) passwords[user.username] = legacyPassword;
-      return passwords;
-    }, {});
-  } catch {
-    return {};
-  }
-}
+import { apiRequest } from "./helpers/api";
 
 function homePathForRole(role) {
   if (role === "Administrator") return "/admin";
@@ -43,50 +14,63 @@ function homePathForRole(role) {
 
 function App() {
   const navigate = useNavigate();
-  const [currentUser, setCurrentUser] = useState(() => {
-    try {
-      const saved = JSON.parse(sessionStorage.getItem("smart-children-user"));
-      return saved?.username && ["Administrator", "Staff", "Caretaker"].includes(saved.role) ? saved : null;
-    } catch {
-      return null;
-    }
-  });
+  const [currentUser, setCurrentUser] = useState(null);
+  const [isLoadingSession, setIsLoadingSession] = useState(true);
   const userRole = currentUser?.role;
   const loggedIn = Boolean(currentUser);
 
-  const [userPasswords, setUserPasswords] = useState(loadUserPasswords);
+  useEffect(() => {
+    let active = true;
+    apiRequest("/api/auth/session")
+      .then((user) => {
+        if (active) setCurrentUser(user);
+      })
+      .catch(() => {
+        if (active) setCurrentUser(null);
+      })
+      .finally(() => {
+        if (active) setIsLoadingSession(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  function handlePasswordChange(currentInput, newPassword, targetRole, targetUsername) {
-    const activeRole = targetRole || userRole;
-    const username = targetUsername || currentUser?.username;
-    const expectedPassword = userPasswords[username] || defaultPasswords[activeRole];
+  async function handlePasswordChange(currentPassword, newPassword) {
+    if (!currentUser?.username) throw new Error("Please sign in again to change your password.");
 
-    if (!username || currentInput !== expectedPassword) return false;
+    await apiRequest("/api/auth/change-password", {
+      method: "POST",
+      body: {
+        username: currentUser.username,
+        currentPassword,
+        newPassword,
+      },
+    });
 
-    const updatedPasswords = { ...userPasswords, [username]: newPassword };
-    setUserPasswords(updatedPasswords);
-    localStorage.setItem("smart-children-passwords-v1", JSON.stringify(updatedPasswords));
+    const updatedUser = { ...currentUser, mustChangePassword: false };
+    setCurrentUser(updatedUser);
     return true;
   }
 
-  function logIn({ username, firstName, lastName, role }) {
-    const user = { username, firstName, lastName, role };
-    sessionStorage.setItem("smart-children-user", JSON.stringify(user));
-    sessionStorage.setItem("smart-children-login", "verified");
-    sessionStorage.setItem("smart-children-role", role);
-    sessionStorage.setItem("smart-children-username", username);
+  function logIn({ username, firstName, lastName, role, mustChangePassword }) {
+    const user = { username, firstName, lastName, role, mustChangePassword: Boolean(mustChangePassword) };
     setCurrentUser(user);
     navigate(homePathForRole(role), { replace: true });
   }
 
-  function logOut() {
-    sessionStorage.removeItem("smart-children-login");
-    sessionStorage.removeItem("smart-children-role");
-    sessionStorage.removeItem("smart-children-user");
-    sessionStorage.removeItem("smart-children-username");
-    setCurrentUser(null);
-    navigate("/login");
+  async function logOut() {
+    try {
+      await apiRequest("/api/auth/logout", { method: "POST" });
+    } catch {
+      // Clear the local view even if the server is temporarily unreachable.
+    } finally {
+      setCurrentUser(null);
+      navigate("/login", { replace: true });
+    }
   }
+
+  if (isLoadingSession) return <p role="status">Checking your session...</p>;
 
   return (
     <Routes>
@@ -103,8 +87,6 @@ function App() {
           ) : (
             <LoginPage
               logIn={logIn}
-              userPasswords={userPasswords}
-              defaultPasswords={defaultPasswords}
             />
           )
         }

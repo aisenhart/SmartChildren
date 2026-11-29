@@ -1,7 +1,7 @@
 import { useState } from "react";
 import styles from "./ChangePasswordModal.module.css";
 
-export default function ChangePasswordModal({ isOpen, onClose, onChangePassword }) {
+export default function ChangePasswordModal({ isOpen, isRequired = false, onClose, onChangePassword }) {
   const [currentPasswordInput, setCurrentPasswordInput] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -9,6 +9,8 @@ export default function ChangePasswordModal({ isOpen, onClose, onChangePassword 
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
   const [successMessage, setSuccessMessage] = useState("");
+  const [formError, setFormError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isOpen) return null;
 
@@ -50,7 +52,7 @@ export default function ChangePasswordModal({ isOpen, onClose, onChangePassword 
     validateField(fieldName, value);
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
 
     setTouched({
@@ -82,29 +84,42 @@ export default function ChangePasswordModal({ isOpen, onClose, onChangePassword 
       return;
     }
 
-    const success = onChangePassword(currentPasswordInput, newPassword);
-    if (!success) {
-      setErrors({ currentPassword: "Current password is incorrect." });
-      return;
+    setIsSubmitting(true);
+    setFormError("");
+    try {
+      const success = await onChangePassword(currentPasswordInput, newPassword);
+      if (!success) {
+        setErrors({ currentPassword: "Current password is incorrect." });
+        return;
+      }
+
+      setErrors({});
+      setSuccessMessage("Password changed successfully!");
+      setTimeout(() => {
+        setSuccessMessage("");
+        setCurrentPasswordInput("");
+        setNewPassword("");
+        setConfirmPassword("");
+        setTouched({});
+        onClose();
+      }, 1200);
+    } catch (error) {
+      if (error.status === 401) {
+        setErrors({ currentPassword: error.message || "Current password is incorrect." });
+      } else {
+        setFormError(error.message || "Unable to change password. Please try again.");
+      }
+    } finally {
+      setIsSubmitting(false);
     }
-
-    setErrors({});
-    setSuccessMessage("Password changed successfully!");
-
-    setTimeout(() => {
-      setSuccessMessage("");
-      setCurrentPasswordInput("");
-      setNewPassword("");
-      setConfirmPassword("");
-      setTouched({});
-      onClose();
-    }, 2000);
   }
 
   function handleClose() {
+    if (isRequired || isSubmitting) return;
     setErrors({});
     setTouched({});
     setSuccessMessage("");
+    setFormError("");
     setCurrentPasswordInput("");
     setNewPassword("");
     setConfirmPassword("");
@@ -117,6 +132,7 @@ export default function ChangePasswordModal({ isOpen, onClose, onChangePassword 
         <h2 className={styles.modalHeader}>Change Password</h2>
 
         {successMessage && <p className={styles.successMessage}>{successMessage}</p>}
+        {formError && <p className={styles.fieldError} role="alert">{formError}</p>}
 
         <form onSubmit={handleSubmit} noValidate>
           <div className={styles.fieldGroup}>
@@ -130,7 +146,7 @@ export default function ChangePasswordModal({ isOpen, onClose, onChangePassword 
                 if (touched.currentPassword) validateField("currentPassword", e.target.value);
               }}
               onBlur={(e) => handleBlur("currentPassword", e.target.value)}
-              disabled={Boolean(successMessage)}
+              disabled={Boolean(successMessage) || isSubmitting}
               className={touched.currentPassword && errors.currentPassword ? styles.inputError : ""}
             />
             {touched.currentPassword && errors.currentPassword && (
@@ -153,7 +169,7 @@ export default function ChangePasswordModal({ isOpen, onClose, onChangePassword 
                 }
               }}
               onBlur={(e) => handleBlur("newPassword", e.target.value)}
-              disabled={Boolean(successMessage)}
+              disabled={Boolean(successMessage) || isSubmitting}
               className={touched.newPassword && errors.newPassword ? styles.inputError : ""}
             />
             {touched.newPassword && errors.newPassword && (
@@ -173,7 +189,7 @@ export default function ChangePasswordModal({ isOpen, onClose, onChangePassword 
                 if (touched.confirmPassword) validateField("confirmPassword", e.target.value);
               }}
               onBlur={(e) => handleBlur("confirmPassword", e.target.value)}
-              disabled={Boolean(successMessage)}
+              disabled={Boolean(successMessage) || isSubmitting}
               className={touched.confirmPassword && errors.confirmPassword ? styles.inputError : ""}
             />
             {touched.confirmPassword && errors.confirmPassword && (
@@ -182,19 +198,22 @@ export default function ChangePasswordModal({ isOpen, onClose, onChangePassword 
           </div>
 
           <div className={styles.modalActions}>
-            <button
-              type="button"
-              className={styles.secondaryBtn}
-              onClick={handleClose}
-            >
-              Cancel
-            </button>
+            {!isRequired && (
+              <button
+                type="button"
+                className={styles.secondaryBtn}
+                onClick={handleClose}
+                disabled={isSubmitting || Boolean(successMessage)}
+              >
+                Cancel
+              </button>
+            )}
             <button
               type="submit"
               className={styles.primaryBtn}
-              disabled={Boolean(successMessage)}
+              disabled={Boolean(successMessage) || isSubmitting}
             >
-              Save
+              {isSubmitting ? "Saving..." : isRequired ? "Continue" : "Save"}
             </button>
           </div>
         </form>

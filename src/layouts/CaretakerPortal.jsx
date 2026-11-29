@@ -12,7 +12,7 @@ import useRequests from "../hooks/useRequests";
 import useUsers from "../hooks/useUsers";
 
 export default function CaretakerPortal({ currentUser, logOut, onChangePassword }) {
-  const { children, payChildPaymentRecord, addChildCaretaker, removeChildCaretaker } = useChildren();
+  const { children, payChildPaymentRecord, addChildCaretaker, removeChildCaretaker } = useChildren(currentUser.role);
   const { requests, addRequest } = useRequests("child");
   const { users } = useUsers();
   const caretaker = users.find((user) => user.username === currentUser.username);
@@ -20,7 +20,7 @@ export default function CaretakerPortal({ currentUser, logOut, onChangePassword 
     (child) => !child.isArchived && child.primaryCaretakerId === caretaker?.id
   );
   const isPrimaryCaretaker = myChildren.length > 0;
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(Boolean(currentUser.mustChangePassword));
 
   return (
     <div className="app-layout">
@@ -33,8 +33,9 @@ export default function CaretakerPortal({ currentUser, logOut, onChangePassword 
       />
       <ChangePasswordModal
         isOpen={isModalOpen}
+        isRequired={Boolean(currentUser.mustChangePassword)}
         onClose={() => setIsModalOpen(false)}
-        onChangePassword={(current, next) => onChangePassword(current, next, "Caretaker", currentUser.username)}
+        onChangePassword={(current, next) => onChangePassword(current, next)}
       />
       <main>
         <Routes>

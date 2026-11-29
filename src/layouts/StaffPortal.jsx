@@ -15,8 +15,8 @@ import UserProfilePage from "../pages/users/UserProfilePage";
 export default function StaffPortal({ currentUser, logOut, onChangePassword }) {
   const { users } = useUsers();
   const { requests, updateRequestStatus } = useRequests("child");
-  const { children, addChild, removeChild, addChildPaymentDue, updateChildPaymentRecord, recordAttendance } = useChildren();
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const { children, addChild, removeChild, addChildPaymentDue, updateChildPaymentRecord, recordAttendance } = useChildren(currentUser.role);
+  const [isModalOpen, setIsModalOpen] = useState(Boolean(currentUser.mustChangePassword));
 
   return (
     <div className="app-layout">
@@ -28,8 +28,10 @@ export default function StaffPortal({ currentUser, logOut, onChangePassword }) {
       />
       <ChangePasswordModal
         isOpen={isModalOpen}
+        isRequired={Boolean(currentUser.mustChangePassword)}
         onClose={() => setIsModalOpen(false)}
-        onChangePassword={(current, next) => onChangePassword(current, next, "Staff", currentUser.username)}      />
+        onChangePassword={(current, next) => onChangePassword(current, next)}
+      />
       <main>
         <Routes>
           <Route index element={<StaffHomePage users={users} requests={requests} children={children} />} />

@@ -28,6 +28,17 @@ CREATE TABLE USER_LOGIN (
     FOREIGN KEY (Username) REFERENCES USER_ACCOUNT (Username)
 );
 
+CREATE TABLE USER_SESSION (
+    TokenHash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    Username VARCHAR(64) NOT NULL,
+    ExpiresOn DATETIME NOT NULL,
+    CreatedOn DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (TokenHash),
+    INDEX IDX_USER_SESSION_Username (Username),
+    INDEX IDX_USER_SESSION_ExpiresOn (ExpiresOn),
+    FOREIGN KEY (Username) REFERENCES USER_ACCOUNT (Username) ON DELETE CASCADE
+);
+
 -- First and last name together identify each caretaker or staff member
 CREATE TABLE CARETAKER_PROFILE (
     FirstName VARCHAR(50) NOT NULL,

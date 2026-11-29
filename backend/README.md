@@ -57,12 +57,25 @@ Open the local URL printed by Vite. Its `/api` proxy forwards API calls to `http
 
 ## API
 
-- `POST /api/auth/login` — checks a username and password against the database and returns the account details on success.
+- `POST /api/auth/login` — checks a username and password, returns account details, and sets an eight-hour HttpOnly session cookie.
+- `GET /api/auth/session` — returns the current user from a valid session cookie; used to restore frontend state after a reload.
+- `POST /api/auth/logout` — revokes the current server session and clears its cookie.
+- `POST /api/auth/change-password` — accepts `username`, `currentPassword`, and `newPassword`; verifies the current credential, stores a bcrypt hash, and clears `MustChangePassword`.
+- `POST /api/account-requests` — submits a public account request with `firstName`, `lastName`, `phone`, `email`, `requestedRole`, and `mailingAddress` for caretakers.
+- `GET /api/admin/account-requests` — returns pending account requests; requires an administrator session.
+- `POST /api/admin/account-requests/approve` — accepts `firstName` and `lastName`; returns the generated username and one-time temporary password.
+- `POST /api/admin/account-requests/reject` — accepts `firstName` and `lastName` and marks the pending request rejected.
+- `PATCH /api/admin/accounts/:username/archive` — archives an account and revokes its sessions.
+- `PATCH /api/admin/accounts/:username/profile` — updates `phone` and, for caretakers, `mailingAddress`.
+- `GET /api/admin/accounts/search` — returns all accounts; optional `firstName`, `lastName`, `phone`, or `q` query parameters filter results.
 - `GET /api/health` — queries the database and returns the child count.
 
-Login requests pass through the auth route, controller, and service. The service uses
-the login credentials and profiles repositories for database access. Logout and
-password changes are not implemented yet.
+Authentication requests pass through the auth route, `SmartChildrenMain`, and
+`AccountService`. Account management routes use the same controller and service,
+with administrator access checked against the persisted session. Approval generates
+a temporary password returned once in the response; the new account must change it
+on first login. Session tokens are random, stored in the browser as HttpOnly cookies,
+and persisted in `USER_SESSION` as SHA-256 hashes.
 
 Run the backend tests with `npm test` from the `backend` directory. They mock
 database queries and do not require a running MySQL server.
