@@ -103,7 +103,7 @@ function normalizeChild(child) {
   };
 }
 
-export default function useChildren() {
+export default function useChildren(role = "Staff") {
   const [children, setChildren] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -165,7 +165,7 @@ export default function useChildren() {
   function addChildPaymentDue(childId, dueOn, amountDue) {
     let addedRecord;
     const recordedAt = new Date().toISOString();
-    const recordedBy = sessionStorage.getItem("smart-children-role") || "Staff";
+    const recordedBy = role;
     const updatedChildren = children.map((child) => {
       if (child.childId !== childId) return child;
 

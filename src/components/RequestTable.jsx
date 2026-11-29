@@ -4,13 +4,14 @@ import { createPortal } from "react-dom";
 
 export default function RequestTable({
   requests = [],
-  updateRequestStatus,
   onApprove,
+  onReject,
   pagesize = 5,
 }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [pendingAction, setPendingAction] = useState(null);
   const [expandedRows, setExpandedRows] = useState(new Set());
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const totalItems = requests.length;
   const totalPages = Math.ceil(totalItems / pagesize) || 1;
@@ -39,32 +40,39 @@ export default function RequestTable({
     setPendingAction({ request, action });
   }
 
-  function handleConfirm() {
+  async function handleConfirm() {
     if (!pendingAction?.request || !pendingAction?.action) return;
 
     const { request, action } = pendingAction;
-
-    if (action === "Approve") {
-      try {
-        onApprove?.(request);
-        updateRequestStatus(request.requestId, "Approved");
-      } catch (error) {
-        alert(error.message);
-        setPendingAction(null);
-        return;
+    setIsSubmitting(true);
+    try {
+      if (action === "Approve") {
+        await onApprove?.(request);
+      } else if (action === "Reject") {
+        await onReject?.(request);
       }
+      setPendingAction(null);
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      setIsSubmitting(false);
     }
-
-    if (action === "Reject") {
-      updateRequestStatus(request.requestId, "Rejected");
-    }
-
-    setPendingAction(null);
   }
 
   function handleCancel() {
     setPendingAction(null);
   }
+
+  function formatLocalDate(value) {
+  if (!value) return "";
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+
+  const year = String(date.getFullYear()).padStart(4, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
 
   const activeAction = pendingAction?.action || "";
   const activeRequest = pendingAction?.request;
@@ -75,7 +83,6 @@ export default function RequestTable({
         <thead>
           <tr>
             <th scope="col">Details</th>
-            <th scope="col">Request ID</th>
             <th scope="col">Name</th>
             <th scope="col">Email</th>
             <th scope="col">Request Type</th>
@@ -108,8 +115,6 @@ export default function RequestTable({
                     </button>
                   </td>
 
-                  <td className={styles.requestId}>{request.requestId}</td>
-
                   <td>
                     {request.firstName} {request.lastName}
                   </td>
@@ -137,7 +142,7 @@ export default function RequestTable({
                     </span>
                   </td>
                   <td>{request.requestedRole}</td>
-                  <td>{request.requestDate}</td>
+                  <td>{formatLocalDate(request.requestDate)}</td>
                   <td>
                     {request.status === "Pending" ? (
                       <div className={styles.actionGroup}>
@@ -279,18 +284,20 @@ export default function RequestTable({
                   type="button"
                   onClick={handleCancel}
                   className={styles.cancelButton}
+                  disabled={isSubmitting}
                 >Cancel
                 </button>
 
                 <button
                   type="button"
                   onClick={handleConfirm}
+                  disabled={isSubmitting}
                   className={
                     activeAction === "Approve"
                       ? styles.confirmApproveButton
                       : styles.confirmRejectButton
                   }
-                >Yes, {activeAction}
+                >{isSubmitting ? "Saving..." : `Yes, ${activeAction}`}
                 </button>
               </div>
             </div>

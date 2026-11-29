@@ -1,27 +1,50 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { formatPhoneNumber } from "../../helpers/userContact";
+import { apiRequest } from "../../helpers/api";
 import styles from "./Users.module.css";
 
 export default function UsersPage({ users, pagesize=5 }) {
   const location = useLocation();
   const [search, setSearch] = useState("");
+  const [searchResults, setSearchResults] = useState(null);
+  const [searchError, setSearchError] = useState("");
+  const [isSearching, setIsSearching] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Make searches ignore capital letters and extra space
-  const query = search.trim().toLowerCase();
-  // Remove phone formatting
-  const phoneQuery = query.replace(/[\s()+.-]/g, "");
+  const query = search.trim();
 
-  const filteredUsers = users.filter((user) => {
-    if (user.isArchived) return false;
-    
-    const text = `${user.firstName} ${user.lastName} ${user.username} ${user.email}`;
-    const matchesText = text.toLowerCase().includes(query);
-    const matchesPhone = phoneQuery !== "" && user.phone.replace(/[\s()+.-]/g, "").includes(phoneQuery);
+  useEffect(() => {
+    if (!query) {
+      setSearchResults(null);
+      setSearchError("");
+      setIsSearching(false);
+      return undefined;
+    }
 
-    return matchesText || matchesPhone;
-  });
+    let active = true;
+    const timer = setTimeout(async () => {
+      setIsSearching(true);
+      try {
+        const result = await apiRequest(`/api/admin/accounts/search?q=${encodeURIComponent(query)}`);
+        if (active) {
+          setSearchResults(result ?? []);
+          setSearchError("");
+        }
+      } catch (error) {
+        if (active) setSearchError(error.message || "Unable to search users.");
+      } finally {
+        if (active) setIsSearching(false);
+      }
+    }, 250);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [query]);
+
+  const filteredUsers = (query ? searchResults ?? [] : users).filter((user) => !user.isArchived);
 
   const totalItems = filteredUsers.length;
   const totalPages = Math.ceil(totalItems / pagesize) || 1;
@@ -46,10 +69,15 @@ export default function UsersPage({ users, pagesize=5 }) {
           className={styles.searchInput}
           placeholder="Search by name, username, phone, or email"
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={(event) => {
+            setCurrentPage(1);
+            setSearch(event.target.value);
+          }}
         />
       </label>
 
+      {searchError && <p role="alert">{searchError}</p>}
+      {isSearching && <p role="status">Searching...</p>}
       <p className={styles.usersFound} role="status">{filteredUsers.length} users found</p>
 
       {filteredUsers.length === 0 ? (

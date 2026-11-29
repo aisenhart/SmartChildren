@@ -1,20 +1,27 @@
 import { useState } from "react";
-import useRequests from "../hooks/useRequests";
+import { apiRequest } from "../helpers/api";
 import styles from "./LoginForm.module.css";
 
 export default function AccountRequestForm({ onBack }) {
-  const { addAccountRequest } = useRequests("account");
   const [role, setRole] = useState("Caretaker");
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
+    setError("");
+    setIsSubmitting(true);
     try {
-      addAccountRequest(Object.fromEntries(new FormData(event.currentTarget)));
+      await apiRequest("/api/account-requests", {
+        method: "POST",
+        body: Object.fromEntries(new FormData(event.currentTarget)),
+      });
       setSubmitted(true);
     } catch (error) {
       setError(error.message);
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
@@ -65,7 +72,9 @@ export default function AccountRequestForm({ onBack }) {
       )}
 
       {error && <p className={styles.errorMessage} role="alert">{error}</p>}
-      <button className={styles.primaryButton} type="submit">Submit account request</button>
+      <button className={styles.primaryButton} type="submit" disabled={isSubmitting}>
+        {isSubmitting ? "Submitting..." : "Submit account request"}
+      </button>
       <button type="button" onClick={onBack}>Back to sign in</button>
     </form>
   );

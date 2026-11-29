@@ -17,3 +17,46 @@ export async function recordSuccessfulLogin(username) {
   await pool.execute(
     'UPDATE USER_LOGIN SET LastLoginOn = NOW(), FailedLoginAttempts = 0 WHERE Username = ?', [username]);
 }
+
+export async function updatePassword(username, passwordHash) {
+  await pool.execute(
+    'UPDATE USER_LOGIN SET PasswordHash = ?, MustChangePassword = FALSE WHERE Username = ?',
+    [passwordHash, username]);
+}
+
+export async function createSession(username, tokenHash) {
+  await pool.execute('DELETE FROM USER_SESSION WHERE ExpiresOn <= UTC_TIMESTAMP()');
+  await pool.execute(
+    `INSERT INTO USER_SESSION (TokenHash, Username, ExpiresOn)
+     VALUES (?, ?, UTC_TIMESTAMP() + INTERVAL 8 HOUR)`,
+    [tokenHash, username]);
+}
+
+export async function deleteSession(tokenHash) {
+  await pool.execute('DELETE FROM USER_SESSION WHERE TokenHash = ?', [tokenHash]);
+}
+
+export async function findSessionRole(tokenHash) {
+  const [[session]] = await pool.execute(
+    `SELECT a.Role
+     FROM USER_SESSION s
+     JOIN USER_ACCOUNT a ON a.Username = s.Username
+     WHERE s.TokenHash = ? AND s.ExpiresOn > UTC_TIMESTAMP() AND a.IsArchived = FALSE`,
+    [tokenHash]);
+  return session?.Role;
+}
+
+export async function findSessionUser(tokenHash) {
+  const [[user]] = await pool.execute(
+    `SELECT a.Username, a.Role, l.MustChangePassword,
+            COALESCE(c.FirstName, s.FirstName, '') AS FirstName,
+            COALESCE(c.LastName, s.LastName, '') AS LastName
+     FROM USER_SESSION us
+     JOIN USER_ACCOUNT a ON a.Username = us.Username
+     JOIN USER_LOGIN l ON l.Username = a.Username
+     LEFT JOIN CARETAKER_PROFILE c ON c.Username = a.Username
+     LEFT JOIN STAFF_PROFILE s ON s.Username = a.Username
+     WHERE us.TokenHash = ? AND us.ExpiresOn > UTC_TIMESTAMP() AND a.IsArchived = FALSE`,
+    [tokenHash]);
+  return user;
+}

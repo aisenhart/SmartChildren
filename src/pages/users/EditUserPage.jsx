@@ -34,6 +34,8 @@ function EditUserForm({ user, updateUser }) {
   const [phone, setPhone] = useState(() => formatPhoneNumber(user.phone ?? ""));
   const [address, setAddress] = useState(() => parseMailingAddress(user.address ?? ""));
   const [touched, setTouched] = useState({});
+  const [saveError, setSaveError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
   const profilePath = `/admin/users/${encodeURIComponent(user.firstName)}/${encodeURIComponent(user.lastName)}`;
   const canEditPhone = user.role !== "Administrator";
   const canEditAddress = user.role === "Caretaker";
@@ -50,7 +52,7 @@ function EditUserForm({ user, updateUser }) {
     setAddress((current) => ({ ...current, [name]: value }));
   }
 
-  function saveChanges(event) {
+  async function saveChanges(event) {
     event.preventDefault();
     setTouched({ email: true, phone: true, street: true, unit: true, city: true, state: true, zip: true });
     const firstInvalidField = Object.keys(errors)[0];
@@ -59,15 +61,23 @@ function EditUserForm({ user, updateUser }) {
       return;
     }
 
-    updateUser(user.firstName, user.lastName, changes);
-    navigate(profilePath, { replace: true, state: { saved: true } });
+    setIsSaving(true);
+    setSaveError("");
+    try {
+      await updateUser(user.firstName, user.lastName, changes);
+      navigate(profilePath, { replace: true, state: { saved: true } });
+    } catch (error) {
+      setSaveError(error.message || "Unable to save profile changes.");
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   return (
     <div className={`${styles.page} ${styles.profilePage}`}>
       <Link to={profilePath}>Back to profile</Link>
       <h1>Edit {user.username}</h1>
-      <p>Only contact information can be changed. Fields are required unless marked optional.</p>
+      <p>Phone and mailing address can be changed. Email is read-only.</p>
 
       <form className={`${styles.panel} ${styles.form}`} onSubmit={saveChanges} noValidate>
         <div className={styles.field}>
@@ -78,11 +88,10 @@ function EditUserForm({ user, updateUser }) {
             type="email"
             autoComplete="email"
             spellCheck={false}
-            required
+            readOnly
             aria-invalid={Boolean(emailError)}
             aria-describedby={emailError ? "email-error" : undefined}
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
             onBlur={() => markTouched("email")}
           />
           {emailError && <p id="email-error" className={styles.fieldError} role="alert">{emailError}</p>}
@@ -147,8 +156,11 @@ function EditUserForm({ user, updateUser }) {
           </fieldset>
         )}
 
+          {saveError && <p className={styles.fieldError} role="alert">{saveError}</p>}
         <div className={styles.actions}>
-          <button className={styles.saveButton} type="submit">Save changes</button>
+            <button className={styles.saveButton} type="submit" disabled={isSaving}>
+              {isSaving ? "Saving..." : "Save changes"}
+            </button>
           <Link to={profilePath}>Cancel</Link>
         </div>
       </form>

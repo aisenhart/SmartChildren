@@ -2,9 +2,10 @@ import { useState } from "react";
 import LoginForm from "../components/LoginForm";
 import TwoFactorForm from "../components/TwoFactorForm";
 import AccountRequestForm from "../components/AccountRequestForm";
+import { apiRequest } from "../helpers/api";
 import styles from "./LoginPage.module.css";
 
-export default function LoginPage({ logIn, userPasswords, defaultPasswords }) {
+export default function LoginPage({ logIn }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
@@ -41,7 +42,12 @@ export default function LoginPage({ logIn, userPasswords, defaultPasswords }) {
     setNeedsVerification(true);
   }
 
-  function backToLogin() {
+  async function backToLogin() {
+    try {
+      await apiRequest("/api/auth/logout", { method: "POST" });
+    } catch {
+      // Returning to the login form should not depend on network availability.
+    }
     setNeedsVerification(false);
     setPendingUser(null);
   }
