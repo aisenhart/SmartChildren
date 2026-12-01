@@ -9,8 +9,9 @@ export default function CaretakerChildProfilePage({
   requests,
   users,
   payChildPaymentRecord,
-  addChildCaretaker,
-  removeChildCaretaker,
+  searchAvailableCaretakers,
+  addAuthorizedCaretaker,
+  removeAuthorizedCaretaker,
 }) {
   const { firstName, lastName } = useParams();
   const [child, setChild] = useState(null);
@@ -54,6 +55,16 @@ export default function CaretakerChildProfilePage({
     );
   }
 
+  function applyUpdatedChild(result) {
+    setChild((current) => ({
+      ...current,
+      ...result,
+      childId: current?.childId || result.childId,
+      paymentInfo: current?.paymentInfo || result.paymentInfo,
+      attendanceRecords: current?.attendanceRecords || result.attendanceRecords,
+    }));
+  }
+
   return (
     <ChildrenProfilePage
       children={[child]}
@@ -64,8 +75,13 @@ export default function CaretakerChildProfilePage({
         request.lastName,
       )}
       payChildPaymentRecord={payChildPaymentRecord}
-      addChildCaretaker={addChildCaretaker}
-      removeChildCaretaker={removeChildCaretaker}
+      searchAvailableCaretakers={searchAvailableCaretakers}
+      addChildCaretaker={async (_childId, caretaker) => {
+        applyUpdatedChild(await addAuthorizedCaretaker(firstName, lastName, caretaker));
+      }}
+      removeChildCaretaker={async (_childId, caretaker) => {
+        applyUpdatedChild(await removeAuthorizedCaretaker(firstName, lastName, caretaker));
+      }}
       basePath="/caretaker/children"
     />
   );

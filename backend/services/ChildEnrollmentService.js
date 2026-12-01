@@ -75,10 +75,11 @@ function mapChildRows(rows) {
 export async function searchChild(actorUsername, firstNameInput = '', lastNameInput = '') {
   const firstName = normalizeNameFilter(firstNameInput, 'First name');
   const lastName = normalizeNameFilter(lastNameInput, 'Last name');
-  if (!await children.findActiveCaretaker(actorUsername)) {
+  const caretaker = await children.getActiveCaretakerProfile(actorUsername);
+  if (!caretaker) {
     throw httpError(403, 'An active caretaker account is required');
   }
-  const rows = await children.searchChildren(actorUsername, firstName, lastName);
+  const rows = await children.getAllChildren(caretaker.FirstName, caretaker.LastName, firstName, lastName);
   const byChild = new Map();
   for (const row of rows) {
     const key = `${row.FirstName}\0${row.LastName}`;
@@ -91,12 +92,56 @@ export async function searchChild(actorUsername, firstNameInput = '', lastNameIn
 export async function getChild(actorUsername, childFirstNameInput, childLastNameInput) {
   const firstName = normalizeName(childFirstNameInput, 'First name');
   const lastName = normalizeName(childLastNameInput, 'Last name');
-  const rows = await children.getChildByName(firstName, lastName);
+  const rows = await children.getChild(firstName, lastName);
   if (!rows.length) throw httpError(404, 'Active child was not found');
   if (!await children.hasPrimaryCaretakerAccess(actorUsername, firstName, lastName)) {
     throw httpError(403, 'Only the primary caretaker can view this child');
   }
   return mapChildRows(rows);
+}
+
+export async function searchAvailableChildCaretakers(actorUsername, childFirstNameInput, childLastNameInput, queryInput) {
+  const firstName = normalizeName(childFirstNameInput, 'First name');
+  const lastName = normalizeName(childLastNameInput, 'Last name');
+  const query = cleanText(queryInput);
+  if (query.length < 2 || query.length > 100) {
+    throw httpError(400, 'Search with at least two characters');
+  }
+  if (!await children.hasPrimaryCaretakerAccess(actorUsername, firstName, lastName)) {
+    const rows = await children.getChild(firstName, lastName);
+    throw httpError(rows.length ? 403 : 404, rows.length
+      ? 'Only the primary caretaker can manage secondary caretakers'
+      : 'Active child was not found');
+  }
+  const rows = await children.searchAvailableChildCaretakers(actorUsername, firstName, lastName, query);
+  return rows.map((row) => ({
+    username: row.Username,
+    firstName: row.FirstName,
+    lastName: row.LastName,
+    email: row.Email,
+    phone: row.Phone,
+  }));
+}
+
+export async function addAuthorizedCaretaker(actorUsername, childFirstNameInput, childLastNameInput, caretakerInput) {
+  const firstName = normalizeName(childFirstNameInput, 'First name');
+  const lastName = normalizeName(childLastNameInput, 'Last name');
+  if (!caretakerInput || typeof caretakerInput !== 'object' || Array.isArray(caretakerInput)) {
+    throw httpError(400, 'Caretaker profile is required');
+  }
+  const caretaker = {
+    firstName: normalizeName(caretakerInput.firstName, 'Caretaker first name'),
+    lastName: normalizeName(caretakerInput.lastName, 'Caretaker last name'),
+  };
+  return children.addChildCaretakerMapping(actorUsername, firstName, lastName, caretaker);
+}
+
+export async function removeAuthorizedCaretaker(actorUsername, childFirstNameInput, childLastNameInput, caretakerFirstNameInput, caretakerLastNameInput) {
+  const firstName = normalizeName(childFirstNameInput, 'First name');
+  const lastName = normalizeName(childLastNameInput, 'Last name');
+  const caretakerFirstName = normalizeName(caretakerFirstNameInput, 'Caretaker first name');
+  const caretakerLastName = normalizeName(caretakerLastNameInput, 'Caretaker last name');
+  await children.removeChildCaretakerMapping(actorUsername, firstName, lastName, caretakerFirstName, caretakerLastName);
 }
 
 export async function createChildEnrollmentRequest(requestData, actorUsername) {
@@ -106,11 +151,11 @@ export async function createChildEnrollmentRequest(requestData, actorUsername) {
   const firstName = normalizeName(requestData.firstName, 'Child first name');
   const lastName = normalizeName(requestData.lastName, 'Child last name');
   const dateOfBirth = normalizeDateOfBirth(requestData.dateOfBirth);
-  const primary = await children.findActiveCaretaker(actorUsername);
+  const primary = await children.getActiveCaretakerProfile(actorUsername);
   if (!primary) throw httpError(403, 'An active caretaker account is required');
 
   try {
-    const request = await children.createChildEnrollmentRequest({
+    const request = await children.addChildEnrollmentRequest({
       firstName,
       lastName,
       dateOfBirth,
@@ -129,12 +174,12 @@ export async function requestChildRemoval(actorUsername, childFirstNameInput, ch
   const firstName = normalizeName(childFirstNameInput, 'First name');
   const lastName = normalizeName(childLastNameInput, 'Last name');
   if (!await children.hasPrimaryCaretakerAccess(actorUsername, firstName, lastName)) {
-    const rows = await children.getChildByName(firstName, lastName);
+    const rows = await children.getChild(firstName, lastName);
     throw httpError(rows.length ? 403 : 404, rows.length
       ? 'Only the primary caretaker can request child removal'
       : 'Active child was not found');
   }
-  const request = await children.requestChildRemoval({ actorUsername, firstName, lastName });
+  const request = await children.addChildRemovalRequest({ actorUsername, firstName, lastName });
   return { requestId: JSON.stringify([firstName, lastName, request.createdOn]) };
 }
 
@@ -189,6 +234,6 @@ export async function processChildEnrollment(requestIdInput, statusInput) {
   };
   const status = cleanText(statusInput);
   if (!['Approved', 'Rejected'].includes(status)) throw httpError(400, 'Request status must be Approved or Rejected');
-  const result = await children.processChildEnrollment(request, status);
+  const result = await children.processChildEnrollmentRequest(request, status);
   return { requestId, status: result.status };
 }

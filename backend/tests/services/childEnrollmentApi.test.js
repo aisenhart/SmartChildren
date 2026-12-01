@@ -49,6 +49,13 @@ test('caretaker child lookup and request endpoints enforce ownership', async (t)
         Email: 'jordan@example.com', Phone: '4695550102', MailingAddress: '123 Main Street',
       }]];
     }
+    if (sql.includes('SELECT candidate.Username')) {
+      assert.deepEqual(params, ['jrivera44', 'casey', 'jrivera44', 'Leo', 'Rivera', 'Leo', 'Rivera']);
+      return [[{
+        Username: 'cpatel', FirstName: 'Casey', LastName: 'Patel',
+        Email: 'casey@example.com', Phone: '4695550103',
+      }]];
+    }
     if (sql.includes('FROM CARETAKER_PROFILE c') && sql.includes('JOIN USER_ACCOUNT a')) {
       assert.equal(params[0], 'jrivera44');
       return [[{
@@ -61,7 +68,7 @@ test('caretaker child lookup and request endpoints enforce ownership', async (t)
       if (sql.includes('ch.FirstName = ? AND ch.LastName = ?')) return [[...childRows]];
       assert.match(sql, /IsPrimaryCaretaker = TRUE/);
       assert.match(sql, /primary_link\.IsArchived = FALSE/);
-      assert.deepEqual(params, ['jrivera44', '%Leo%', '%Rivera%']);
+      assert.deepEqual(params, ['Jordan', 'Rivera', '%Leo%', '%Rivera%']);
       return [[...childRows]];
     }
     if (sql.includes('FROM CHILD_ENROLLMENT_REQUEST r')) {
@@ -82,6 +89,15 @@ test('caretaker child lookup and request endpoints enforce ownership', async (t)
     release: () => {},
     execute: async (sql, params = []) => {
       transactionQueries.push({ sql, params });
+      if (sql.startsWith('SELECT ch.FirstName')) return [[primaryAccess ? { FirstName: 'Leo' } : undefined].filter(Boolean)];
+      if (sql.startsWith('SELECT 1 AS Found FROM CHILD')) return [[{ Found: 1 }]];
+      if (sql.startsWith('SELECT c.Username, c.FirstName, c.LastName')) {
+        return [[{ Username: 'cpatel', FirstName: 'Casey', LastName: 'Patel' }]];
+      }
+      if (sql.startsWith('SELECT IsArchived FROM CHILD_CARETAKER')) return [[]];
+      if (sql.startsWith('SELECT cc.CaretakerFirstName')) {
+        return [[{ CaretakerFirstName: 'Casey', CaretakerLastName: 'Patel' }]];
+      }
       if (sql.startsWith('SELECT IsArchived FROM CHILD')) return [[]];
       if (sql.includes('SELECT CreatedOn FROM CHILD_ENROLLMENT_REQUEST') && sql.includes("RequestType = 'New'")) {
         return [[]];
@@ -150,6 +166,44 @@ test('caretaker child lookup and request endpoints enforce ownership', async (t)
     assert.equal(profile.status, 200);
     assert.equal(profile.body.firstName, 'Leo');
     assert.equal(profile.body.additionalCaretakers[0].email, 'casey@example.com');
+  });
+
+  await t.test('searches and authorizes registered secondary caretakers', async () => {
+    const candidates = await request('GET', '/caretaker/children/Leo/Rivera/available-caretakers?q=casey');
+    assert.equal(candidates.status, 200);
+    assert.match(queries.at(-1).sql, /SELECT candidate\.Username/, queries.at(-1).sql);
+    assert.deepEqual(candidates.body, [{
+      username: 'cpatel', firstName: 'Casey', lastName: 'Patel',
+      email: 'casey@example.com', phone: '4695550103',
+    }]);
+
+    const added = await request('POST', '/caretaker/children/Leo/Rivera/caretakers', {
+      caretaker: { username: 'untrusted', firstName: 'Casey', lastName: 'Patel', email: 'casey@example.com' },
+    });
+    assert.equal(added.status, 201);
+    assert.deepEqual(added.body, { username: 'cpatel', firstName: 'Casey', lastName: 'Patel' });
+    const insertLink = transactionQueries.find(({ sql }) => sql.startsWith('INSERT INTO CHILD_CARETAKER'));
+    assert.match(insertLink.sql, /IsPrimaryCaretaker, IsArchived, ArchivedOn/);
+    assert.match(insertLink.sql, /ON DUPLICATE KEY UPDATE/);
+    assert.deepEqual(insertLink.params, ['Leo', 'Rivera', 'Casey', 'Patel']);
+  });
+
+  await t.test('only the primary caretaker can add or remove a secondary caretaker', async () => {
+    primaryAccess = false;
+    assert.deepEqual(await request('POST', '/caretaker/children/Leo/Rivera/caretakers', {
+      caretaker: { firstName: 'Casey', lastName: 'Patel' },
+    }), {
+      status: 403,
+      body: { error: 'Only the primary caretaker can manage secondary caretakers' },
+    });
+    primaryAccess = true;
+    assert.deepEqual(await request('DELETE', '/caretaker/children/Leo/Rivera/caretakers/Casey/Patel'), {
+      status: 204,
+      body: null,
+    });
+    assert.ok(transactionQueries.some(({ sql }) =>
+      sql.startsWith('UPDATE CHILD_CARETAKER SET IsArchived = TRUE, ArchivedOn = NOW()')
+      && sql.includes('IsPrimaryCaretaker = FALSE')));
   });
 
   await t.test('persists new enrollments as pending request data, not as children', async () => {

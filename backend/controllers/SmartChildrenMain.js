@@ -149,6 +149,36 @@ export async function getChild(req, res) {
   ));
 }
 
+export async function searchAvailableChildCaretakers(req, res) {
+  res.json(await ChildEnrollmentService.searchAvailableChildCaretakers(
+    req.user.username,
+    req.params.firstName,
+    req.params.lastName,
+    req.query.q,
+  ));
+}
+
+export async function addAuthorizedCaretaker(req, res) {
+  const result = await ChildEnrollmentService.addAuthorizedCaretaker(
+    req.user.username,
+    req.params.firstName,
+    req.params.lastName,
+    req.body?.caretaker,
+  );
+  res.status(201).json(result);
+}
+
+export async function removeAuthorizedCaretaker(req, res) {
+  await ChildEnrollmentService.removeAuthorizedCaretaker(
+    req.user.username,
+    req.params.firstName,
+    req.params.lastName,
+    req.params.caretakerFirstName,
+    req.params.caretakerLastName,
+  );
+  res.status(204).end();
+}
+
 export async function requestChildRemoval(req, res) {
   const result = await ChildEnrollmentService.requestChildRemoval(
     req.user.username,

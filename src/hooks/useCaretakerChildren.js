@@ -6,8 +6,8 @@ export default function useCaretakerChildren() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const refreshChildren = useCallback(async () => {
-    setIsLoading(true);
+  const refreshChildren = useCallback(async (showLoading = true) => {
+    if (showLoading) setIsLoading(true);
     try {
       const result = await apiRequest("/api/caretaker/children");
       setChildren(result ?? []);
@@ -17,7 +17,7 @@ export default function useCaretakerChildren() {
       setError(requestError.message || "Unable to load children.");
       throw requestError;
     } finally {
-      setIsLoading(false);
+      if (showLoading) setIsLoading(false);
     }
   }, []);
 
@@ -50,6 +50,31 @@ export default function useCaretakerChildren() {
     );
   }, []);
 
+  const searchAvailableCaretakers = useCallback(async (firstName, lastName, query) => {
+    const params = new URLSearchParams({ q: query });
+    return apiRequest(
+      `/api/caretaker/children/${encodeURIComponent(firstName)}/${encodeURIComponent(lastName)}/available-caretakers?${params}`,
+    );
+  }, []);
+
+  const addAuthorizedCaretaker = useCallback(async (firstName, lastName, caretaker) => {
+    await apiRequest(
+      `/api/caretaker/children/${encodeURIComponent(firstName)}/${encodeURIComponent(lastName)}/caretakers`,
+      { method: "POST", body: { caretaker } },
+    );
+    await refreshChildren(false);
+    return apiRequest(`/api/caretaker/children/${encodeURIComponent(firstName)}/${encodeURIComponent(lastName)}`);
+  }, [refreshChildren]);
+
+  const removeAuthorizedCaretaker = useCallback(async (firstName, lastName, caretaker) => {
+    await apiRequest(
+      `/api/caretaker/children/${encodeURIComponent(firstName)}/${encodeURIComponent(lastName)}/caretakers/${encodeURIComponent(caretaker.firstName)}/${encodeURIComponent(caretaker.lastName)}`,
+      { method: "DELETE" },
+    );
+    await refreshChildren(false);
+    return apiRequest(`/api/caretaker/children/${encodeURIComponent(firstName)}/${encodeURIComponent(lastName)}`);
+  }, [refreshChildren]);
+
   return {
     children,
     isLoading,
@@ -59,5 +84,8 @@ export default function useCaretakerChildren() {
     getChild,
     createChildEnrollmentRequest,
     requestChildRemoval,
+    searchAvailableCaretakers,
+    addAuthorizedCaretaker,
+    removeAuthorizedCaretaker,
   };
 }
