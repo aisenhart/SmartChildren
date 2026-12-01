@@ -149,15 +149,6 @@ export async function getChild(req, res) {
   ));
 }
 
-export async function searchAvailableChildCaretakers(req, res) {
-  res.json(await ChildEnrollmentService.searchAvailableChildCaretakers(
-    req.user.username,
-    req.params.firstName,
-    req.params.lastName,
-    req.query.q,
-  ));
-}
-
 export async function addAuthorizedCaretaker(req, res) {
   const result = await ChildEnrollmentService.addAuthorizedCaretaker(
     req.user.username,

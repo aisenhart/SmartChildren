@@ -49,13 +49,6 @@ test('caretaker child lookup and request endpoints enforce ownership', async (t)
         Email: 'jordan@example.com', Phone: '4695550102', MailingAddress: '123 Main Street',
       }]];
     }
-    if (sql.includes('SELECT candidate.Username')) {
-      assert.deepEqual(params, ['jrivera44', 'casey', 'jrivera44', 'Leo', 'Rivera', 'Leo', 'Rivera']);
-      return [[{
-        Username: 'cpatel', FirstName: 'Casey', LastName: 'Patel',
-        Email: 'casey@example.com', Phone: '4695550103',
-      }]];
-    }
     if (sql.includes('FROM CARETAKER_PROFILE c') && sql.includes('JOIN USER_ACCOUNT a')) {
       assert.equal(params[0], 'jrivera44');
       return [[{
@@ -91,8 +84,8 @@ test('caretaker child lookup and request endpoints enforce ownership', async (t)
       transactionQueries.push({ sql, params });
       if (sql.startsWith('SELECT ch.FirstName')) return [[primaryAccess ? { FirstName: 'Leo' } : undefined].filter(Boolean)];
       if (sql.startsWith('SELECT 1 AS Found FROM CHILD')) return [[{ Found: 1 }]];
-      if (sql.startsWith('SELECT c.Username, c.FirstName, c.LastName')) {
-        return [[{ Username: 'cpatel', FirstName: 'Casey', LastName: 'Patel' }]];
+      if (sql.startsWith('SELECT Username, FirstName, LastName, IsArchived')) {
+        return [[]];
       }
       if (sql.startsWith('SELECT IsArchived FROM CHILD_CARETAKER')) return [[]];
       if (sql.startsWith('SELECT cc.CaretakerFirstName')) {
@@ -168,30 +161,42 @@ test('caretaker child lookup and request endpoints enforce ownership', async (t)
     assert.equal(profile.body.additionalCaretakers[0].email, 'casey@example.com');
   });
 
-  await t.test('searches and authorizes registered secondary caretakers', async () => {
-    const candidates = await request('GET', '/caretaker/children/Leo/Rivera/available-caretakers?q=casey');
-    assert.equal(candidates.status, 200);
-    assert.match(queries.at(-1).sql, /SELECT candidate\.Username/, queries.at(-1).sql);
-    assert.deepEqual(candidates.body, [{
-      username: 'cpatel', firstName: 'Casey', lastName: 'Patel',
-      email: 'casey@example.com', phone: '4695550103',
-    }]);
-
+  await t.test('adds a secondary caretaker without requiring a user account', async () => {
     const added = await request('POST', '/caretaker/children/Leo/Rivera/caretakers', {
-      caretaker: { username: 'untrusted', firstName: 'Casey', lastName: 'Patel', email: 'casey@example.com' },
+      caretaker: {
+        firstName: 'Taylor', lastName: 'Casey', email: 'taylor@example.com',
+        phone: '469-555-0104', mailingAddress: '123 Oak Street, Dallas, TX 75201',
+      },
     });
     assert.equal(added.status, 201);
-    assert.deepEqual(added.body, { username: 'cpatel', firstName: 'Casey', lastName: 'Patel' });
+    assert.deepEqual(added.body, { firstName: 'Taylor', lastName: 'Casey' });
+    const insertProfile = transactionQueries.find(({ sql }) => sql.startsWith('INSERT INTO CARETAKER_PROFILE'));
+    assert.match(insertProfile.sql, /Username, Phone, MailingAddress, Email/);
+    assert.deepEqual(insertProfile.params, [
+      'Taylor', 'Casey', '4695550104', '123 Oak Street, Dallas, TX 75201', 'taylor@example.com',
+    ]);
     const insertLink = transactionQueries.find(({ sql }) => sql.startsWith('INSERT INTO CHILD_CARETAKER'));
     assert.match(insertLink.sql, /IsPrimaryCaretaker, IsArchived, ArchivedOn/);
     assert.match(insertLink.sql, /ON DUPLICATE KEY UPDATE/);
-    assert.deepEqual(insertLink.params, ['Leo', 'Rivera', 'Casey', 'Patel']);
+    assert.deepEqual(insertLink.params, ['Leo', 'Rivera', 'Taylor', 'Casey']);
+  });
+
+  await t.test('validates secondary caretaker contact details', async () => {
+    const insertsBefore = transactionQueries.filter(({ sql }) => sql.startsWith('INSERT INTO CARETAKER_PROFILE')).length;
+    const result = await request('POST', '/caretaker/children/Leo/Rivera/caretakers', {
+      caretaker: { firstName: 'Taylor', lastName: 'Casey', email: 'not-an-email', phone: '123', mailingAddress: '' },
+    });
+    assert.equal(result.status, 400);
+    assert.equal(transactionQueries.filter(({ sql }) => sql.startsWith('INSERT INTO CARETAKER_PROFILE')).length, insertsBefore);
   });
 
   await t.test('only the primary caretaker can add or remove a secondary caretaker', async () => {
     primaryAccess = false;
     assert.deepEqual(await request('POST', '/caretaker/children/Leo/Rivera/caretakers', {
-      caretaker: { firstName: 'Casey', lastName: 'Patel' },
+      caretaker: {
+        firstName: 'Taylor', lastName: 'Casey', email: 'taylor@example.com',
+        phone: '469-555-0104', mailingAddress: '123 Oak Street, Dallas, TX 75201',
+      },
     }), {
       status: 403,
       body: { error: 'Only the primary caretaker can manage secondary caretakers' },

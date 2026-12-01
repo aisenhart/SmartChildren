@@ -71,8 +71,7 @@ Open the local URL printed by Vite. Its `/api` proxy forwards API calls to `http
 - `GET /api/admin/accounts/search` — searches accounts using `firstName`, `lastName`, `phone`, or `q` query parameters.
 - `GET /api/caretaker/children` — lists or searches active children for the signed-in primary caretaker; accepts `firstName` and/or `lastName`.
 - `GET /api/caretaker/children/:firstName/:lastName` — returns an active child's profile and caretaker details only to that child's primary caretaker.
-- `GET /api/caretaker/children/:firstName/:lastName/available-caretakers?q=...` — searches active caretaker accounts not already authorized for the child; only the primary caretaker may search.
-- `POST /api/caretaker/children/:firstName/:lastName/caretakers` — accepts `{ "caretaker": { "firstName": "...", "lastName": "..." } }` and authorizes that existing active caretaker profile; only the primary caretaker may add one.
+- `POST /api/caretaker/children/:firstName/:lastName/caretakers` — accepts `{ "caretaker": { "firstName": "...", "lastName": "...", "email": "...", "phone": "...", "mailingAddress": "..." } }` and creates/reuses a caretaker profile and authorizes it for the child; no user account is required. Only the primary caretaker may add one.
 - `DELETE /api/caretaker/children/:firstName/:lastName/caretakers/:caretakerFirstName/:caretakerLastName` — revokes a secondary caretaker's access; only the primary caretaker may remove one.
 - `POST /api/caretaker/children/enrollment-requests` — creates a pending enrollment request using child details; the signed-in caretaker is used as the primary caretaker.
 - `POST /api/caretaker/children/:firstName/:lastName/removal-requests` — creates a pending removal request.

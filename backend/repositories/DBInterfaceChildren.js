@@ -119,56 +119,35 @@ async function lockPrimaryCaretakerChild(connection, username, firstName, lastNa
     : 'Active child was not found');
 }
 
-export async function searchAvailableChildCaretakers(username, firstName, lastName, query) {
-  const [rows] = await pool.execute(
-    `SELECT candidate.Username, candidate.FirstName, candidate.LastName,
-            candidate.Email, candidate.Phone
-     FROM CARETAKER_PROFILE candidate
-     JOIN USER_ACCOUNT account
-       ON account.Username = candidate.Username AND account.Role = 'Caretaker'
-       AND account.IsArchived = FALSE
-     WHERE candidate.IsArchived = FALSE AND candidate.Username IS NOT NULL
-       AND candidate.Username <> ?
-       AND LOCATE(LOWER(?), LOWER(CONCAT_WS(' ', candidate.FirstName, candidate.LastName, candidate.Email))) > 0
-       AND EXISTS (
-         SELECT 1
-         FROM CHILD ch
-         JOIN CHILD_CARETAKER primary_link
-           ON primary_link.ChildFirstName = ch.FirstName AND primary_link.ChildLastName = ch.LastName
-           AND primary_link.IsPrimaryCaretaker = TRUE AND primary_link.IsArchived = FALSE
-         JOIN CARETAKER_PROFILE actor
-           ON actor.FirstName = primary_link.CaretakerFirstName
-           AND actor.LastName = primary_link.CaretakerLastName
-           AND actor.Username = ? AND actor.IsArchived = FALSE
-         WHERE ch.FirstName = ? AND ch.LastName = ? AND ch.IsArchived = FALSE
-       )
-       AND NOT EXISTS (
-         SELECT 1 FROM CHILD_CARETAKER existing_link
-         WHERE existing_link.ChildFirstName = ? AND existing_link.ChildLastName = ?
-           AND existing_link.CaretakerFirstName = candidate.FirstName
-           AND existing_link.CaretakerLastName = candidate.LastName
-           AND existing_link.IsArchived = FALSE
-       )
-     ORDER BY candidate.FirstName, candidate.LastName
-     LIMIT 20`,
-    [username, query, username, firstName, lastName, firstName, lastName]);
-  return rows;
-}
-
 export async function addChildCaretakerMapping(username, firstName, lastName, caretakerProfile) {
   return inTransaction(async (connection) => {
     await lockPrimaryCaretakerChild(connection, username, firstName, lastName);
     const [[caretaker]] = await connection.execute(
-      `SELECT c.Username, c.FirstName, c.LastName
-       FROM CARETAKER_PROFILE c
-       JOIN USER_ACCOUNT a
-         ON a.Username = c.Username AND a.Role = 'Caretaker' AND a.IsArchived = FALSE
-       WHERE c.FirstName = ? AND c.LastName = ? AND c.IsArchived = FALSE
+      `SELECT Username, FirstName, LastName, IsArchived
+       FROM CARETAKER_PROFILE
+       WHERE FirstName = ? AND LastName = ?
        FOR UPDATE`,
       [caretakerProfile.firstName, caretakerProfile.lastName]);
-    if (!caretaker) throw httpError(404, 'Active caretaker account was not found');
-    if (username === caretaker.Username) {
-      throw httpError(409, 'The primary caretaker is already authorized');
+    if (caretaker?.IsArchived) throw httpError(409, 'This caretaker profile is archived');
+
+    if (!caretaker) {
+      await connection.execute(
+        `INSERT INTO CARETAKER_PROFILE
+           (FirstName, LastName, Username, Phone, MailingAddress, Email, IsArchived)
+         VALUES (?, ?, NULL, ?, ?, ?, FALSE)`,
+        [caretakerProfile.firstName, caretakerProfile.lastName, caretakerProfile.phone,
+          caretakerProfile.mailingAddress, caretakerProfile.email]);
+    } else if (caretaker.Username) {
+      if (username === caretaker.Username) {
+        throw httpError(409, 'The primary caretaker is already authorized');
+      }
+    } else {
+      await connection.execute(
+        `UPDATE CARETAKER_PROFILE
+         SET Phone = ?, MailingAddress = ?, Email = ?
+         WHERE FirstName = ? AND LastName = ? AND Username IS NULL`,
+        [caretakerProfile.phone, caretakerProfile.mailingAddress, caretakerProfile.email,
+          caretakerProfile.firstName, caretakerProfile.lastName]);
     }
 
     const [[existing]] = await connection.execute(
@@ -176,7 +155,7 @@ export async function addChildCaretakerMapping(username, firstName, lastName, ca
        WHERE ChildFirstName = ? AND ChildLastName = ?
          AND CaretakerFirstName = ? AND CaretakerLastName = ?
        FOR UPDATE`,
-      [firstName, lastName, caretaker.FirstName, caretaker.LastName]);
+      [firstName, lastName, caretakerProfile.firstName, caretakerProfile.lastName]);
     if (existing && !existing.IsArchived) throw httpError(409, 'This caretaker is already authorized');
 
     await connection.execute(
@@ -184,11 +163,11 @@ export async function addChildCaretakerMapping(username, firstName, lastName, ca
          (ChildFirstName, ChildLastName, CaretakerFirstName, CaretakerLastName, IsPrimaryCaretaker, IsArchived, ArchivedOn)
        VALUES (?, ?, ?, ?, FALSE, FALSE, NULL)
        ON DUPLICATE KEY UPDATE IsPrimaryCaretaker = FALSE, IsArchived = FALSE, ArchivedOn = NULL`,
-      [firstName, lastName, caretaker.FirstName, caretaker.LastName]);
+      [firstName, lastName, caretakerProfile.firstName, caretakerProfile.lastName]);
     return {
-      username: caretaker.Username,
-      firstName: caretaker.FirstName,
-      lastName: caretaker.LastName,
+      ...(caretaker?.Username ? { username: caretaker.Username } : {}),
+      firstName: caretaker?.FirstName || caretakerProfile.firstName,
+      lastName: caretaker?.LastName || caretakerProfile.lastName,
     };
   });
 }

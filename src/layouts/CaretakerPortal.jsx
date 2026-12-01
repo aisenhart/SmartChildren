@@ -22,7 +22,6 @@ export default function CaretakerPortal({ currentUser, logOut, onChangePassword 
     getChild,
     createChildEnrollmentRequest,
     requestChildRemoval,
-    searchAvailableCaretakers,
     addAuthorizedCaretaker,
     removeAuthorizedCaretaker,
   } = useCaretakerChildren();
@@ -54,7 +53,7 @@ export default function CaretakerPortal({ currentUser, logOut, onChangePassword 
           <Route index element={<CaretakerHomePage currentUser={{ ...caretaker, isPrimaryCaretaker }} children={myChildren} />} />
           <Route path="profile" element={<UserProfilePage users={[caretaker]} currentUser={caretaker} isSelfProfile backPath="/caretaker" />} />
           <Route path="children" element={<CaretakerChildrenPage children={myChildren} onSearch={searchChild} isLoading={isLoadingChildren} error={childrenError} />} />
-          <Route path="children/:firstName/:lastName/profile" element={isLoadingChildren ? <p role="status">Loading children...</p> : isPrimaryCaretaker ? <CaretakerChildProfilePage getChild={getChild} localChildren={localChildren} requestChildRemoval={requestChildRemoval} requests={requests} users={[caretaker]} payChildPaymentRecord={payChildPaymentRecord} searchAvailableCaretakers={searchAvailableCaretakers} addAuthorizedCaretaker={addAuthorizedCaretaker} removeAuthorizedCaretaker={removeAuthorizedCaretaker} /> : <Navigate to="/caretaker/children" replace />} />
+          <Route path="children/:firstName/:lastName/profile" element={isLoadingChildren ? <p role="status">Loading children...</p> : isPrimaryCaretaker ? <CaretakerChildProfilePage getChild={getChild} localChildren={localChildren} requestChildRemoval={requestChildRemoval} requests={requests} users={[caretaker]} payChildPaymentRecord={payChildPaymentRecord} addAuthorizedCaretaker={addAuthorizedCaretaker} removeAuthorizedCaretaker={removeAuthorizedCaretaker} /> : <Navigate to="/caretaker/children" replace />} />
           <Route path="requests/new" element={<CaretakerAdmissionPage currentUser={caretaker} addRequest={createChildEnrollmentRequest} />} />
           <Route path="*" element={<Navigate to="/caretaker" replace />} />
         </Routes>

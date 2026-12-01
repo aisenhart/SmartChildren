@@ -100,38 +100,32 @@ export async function getChild(actorUsername, childFirstNameInput, childLastName
   return mapChildRows(rows);
 }
 
-export async function searchAvailableChildCaretakers(actorUsername, childFirstNameInput, childLastNameInput, queryInput) {
-  const firstName = normalizeName(childFirstNameInput, 'First name');
-  const lastName = normalizeName(childLastNameInput, 'Last name');
-  const query = cleanText(queryInput);
-  if (query.length < 2 || query.length > 100) {
-    throw httpError(400, 'Search with at least two characters');
-  }
-  if (!await children.hasPrimaryCaretakerAccess(actorUsername, firstName, lastName)) {
-    const rows = await children.getChild(firstName, lastName);
-    throw httpError(rows.length ? 403 : 404, rows.length
-      ? 'Only the primary caretaker can manage secondary caretakers'
-      : 'Active child was not found');
-  }
-  const rows = await children.searchAvailableChildCaretakers(actorUsername, firstName, lastName, query);
-  return rows.map((row) => ({
-    username: row.Username,
-    firstName: row.FirstName,
-    lastName: row.LastName,
-    email: row.Email,
-    phone: row.Phone,
-  }));
-}
-
 export async function addAuthorizedCaretaker(actorUsername, childFirstNameInput, childLastNameInput, caretakerInput) {
   const firstName = normalizeName(childFirstNameInput, 'First name');
   const lastName = normalizeName(childLastNameInput, 'Last name');
   if (!caretakerInput || typeof caretakerInput !== 'object' || Array.isArray(caretakerInput)) {
     throw httpError(400, 'Caretaker profile is required');
   }
+  const email = cleanText(caretakerInput.email);
+  const phone = cleanText(caretakerInput.phone);
+  const mailingAddress = cleanText(caretakerInput.mailingAddress);
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw httpError(400, 'A valid caretaker email address is required');
+  }
+  if (!/^(?:[1-9]\d{2}|\([1-9]\d{2}\))[ .-]?\d{3}[ .-]?\d{4}$/.test(phone)) {
+    throw httpError(400, 'Caretaker phone number must contain 10 digits and no country code or extension');
+  }
+  if (!mailingAddress || mailingAddress.length > 255 ||
+      !/[\p{L}\p{M}]/u.test(mailingAddress) || !/\d/.test(mailingAddress) ||
+      !/^[\p{L}\p{M}\d .,#'/-]+$/u.test(mailingAddress)) {
+    throw httpError(400, 'Enter a valid mailing address with a street number and street name, up to 255 characters');
+  }
   const caretaker = {
     firstName: normalizeName(caretakerInput.firstName, 'Caretaker first name'),
     lastName: normalizeName(caretakerInput.lastName, 'Caretaker last name'),
+    email,
+    phone: phone.replace(/\D/g, ''),
+    mailingAddress,
   };
   return children.addChildCaretakerMapping(actorUsername, firstName, lastName, caretaker);
 }

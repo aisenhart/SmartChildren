@@ -50,13 +50,6 @@ export default function useCaretakerChildren() {
     );
   }, []);
 
-  const searchAvailableCaretakers = useCallback(async (firstName, lastName, query) => {
-    const params = new URLSearchParams({ q: query });
-    return apiRequest(
-      `/api/caretaker/children/${encodeURIComponent(firstName)}/${encodeURIComponent(lastName)}/available-caretakers?${params}`,
-    );
-  }, []);
-
   const addAuthorizedCaretaker = useCallback(async (firstName, lastName, caretaker) => {
     await apiRequest(
       `/api/caretaker/children/${encodeURIComponent(firstName)}/${encodeURIComponent(lastName)}/caretakers`,
@@ -84,7 +77,6 @@ export default function useCaretakerChildren() {
     getChild,
     createChildEnrollmentRequest,
     requestChildRemoval,
-    searchAvailableCaretakers,
     addAuthorizedCaretaker,
     removeAuthorizedCaretaker,
   };

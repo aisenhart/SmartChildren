@@ -9,7 +9,6 @@ export default function CaretakerChildProfilePage({
   requests,
   users,
   payChildPaymentRecord,
-  searchAvailableCaretakers,
   addAuthorizedCaretaker,
   removeAuthorizedCaretaker,
 }) {
@@ -75,7 +74,6 @@ export default function CaretakerChildProfilePage({
         request.lastName,
       )}
       payChildPaymentRecord={payChildPaymentRecord}
-      searchAvailableCaretakers={searchAvailableCaretakers}
       addChildCaretaker={async (_childId, caretaker) => {
         applyUpdatedChild(await addAuthorizedCaretaker(firstName, lastName, caretaker));
       }}
