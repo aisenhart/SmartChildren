@@ -9,7 +9,7 @@ export default function useUsers() {
   async function refreshUsers() {
     setIsLoading(true);
     try {
-      const result = await apiRequest("/api/admin/accounts/search");
+      const result = await apiRequest("/api/admin/accounts");
       const loadedUsers = (result ?? []).map((user) => ({
         ...user,
         address: user.mailingAddress || "",

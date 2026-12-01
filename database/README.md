@@ -11,6 +11,12 @@ For an existing database, run `scripts/19-UserSessions.sql` once to add the
 server-backed login session table. Fresh databases created with `schema.sql`
 already include it.
 
+For an existing database, run `scripts/20-ChildEnrollmentRequests.sql` once to
+add the child date of birth to enrollment requests and allow new-child requests
+to exist before a `CHILD` row is created. The request's primary-caretaker
+foreign key remains in place; the child and primary `CHILD_CARETAKER` link are
+created together only when staff approves enrollment.
+
 
 ## Start over
 

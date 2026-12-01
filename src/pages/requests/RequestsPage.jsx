@@ -2,7 +2,7 @@ import ChildRequestTable from "../../components/ChildRequestTable";
 import RequestTable from "../../components/RequestTable";
 import styles from "./RequestsPage.module.css";
 
-export default function RequestsPage({ requests, updateRequestStatus, onApprove, onEnroll, onWithdraw, isStaff = false }) {
+export default function RequestsPage({ requests, updateRequestStatus, onApprove, onEnroll, onWithdraw, onDecision, isStaff = false }) {
   return (
     <div className="page">
         <section>
@@ -23,6 +23,7 @@ export default function RequestsPage({ requests, updateRequestStatus, onApprove,
               updateRequestStatus={updateRequestStatus}
               onEnroll={onEnroll}
               onWithdraw={onWithdraw}
+              onDecision={onDecision}
             />
           ) : (
             <RequestTable

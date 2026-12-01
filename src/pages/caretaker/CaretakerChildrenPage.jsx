@@ -1,15 +1,47 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import styles from "../users/Users.module.css";
 
-export default function CaretakerChildrenPage({ children = [] }) {
+export default function CaretakerChildrenPage({ children = [], onSearch, isLoading = false, error = "" }) {
   const [search, setSearch] = useState("");
+  const [searchResults, setSearchResults] = useState(null);
+  const [searchError, setSearchError] = useState("");
   const query = search.trim().toLowerCase();
   const visibleChildren = children.filter((child) => !child.isArchived);
-  const filteredChildren = visibleChildren.filter((child) => {
-    if (!query) return true;
-    return [child.firstName, child.lastName].some((name) => String(name || "").toLowerCase().includes(query));
-  });
+  const filteredChildren = query
+    ? searchResults ?? []
+    : visibleChildren;
+
+  useEffect(() => {
+    if (!query) {
+      setSearchResults(null);
+      setSearchError("");
+      return undefined;
+    }
+
+    let active = true;
+    const timer = setTimeout(() => {
+      const [firstName, ...lastNameParts] = search.trim().split(/\s+/);
+      const searches = lastNameParts.length
+        ? onSearch(firstName, lastNameParts.join(" "))
+        : Promise.all([onSearch(firstName, ""), onSearch("", firstName)])
+          .then((results) => [...new Map(results.flat().map((child) => [child.childId, child])).values()]);
+      searches
+        .then((result) => {
+          if (active) {
+            setSearchResults(result ?? []);
+            setSearchError("");
+          }
+        })
+        .catch((requestError) => {
+          if (active) setSearchError(requestError.message || "Unable to search children.");
+        });
+    }, 250);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [query, search, onSearch]);
 
   return (
     <div className={styles.page}>
@@ -36,12 +68,12 @@ export default function CaretakerChildrenPage({ children = [] }) {
             </thead>
             <tbody>
               {filteredChildren.map((child) => (
-                <tr key={child.childId}>
+                <tr key={child.childId || `${child.firstName}-${child.lastName}`}>
                   <td>{`${child.firstName} ${child.lastName}`.trim()}</td>
                   <td>{child.dateOfBirth || "Not provided"}</td>
                   <td>{`${child.primaryCaretaker?.firstName || ""} ${child.primaryCaretaker?.lastName || ""}`.trim() || "Not provided"}</td>
                   <td>{child.additionalCaretakers?.length ?? 0}</td>
-                  <td><Link to={`/caretaker/children/${encodeURIComponent(child.childId)}/profile`} aria-label={`View ${child.firstName} ${child.lastName}`}>View</Link></td>
+                  <td><Link to={`/caretaker/children/${encodeURIComponent(child.firstName)}/${encodeURIComponent(child.lastName)}/profile`} aria-label={`View ${child.firstName} ${child.lastName}`}>View</Link></td>
                 </tr>
               ))}
             </tbody>
