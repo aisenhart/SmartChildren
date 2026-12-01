@@ -108,6 +108,7 @@ CREATE TABLE CHILD_CARETAKER (
 CREATE TABLE CHILD_ENROLLMENT_REQUEST (
     ChildFirstName VARCHAR(50) NOT NULL,
     ChildLastName VARCHAR(50) NOT NULL,
+    DateOfBirth DATE NOT NULL,
     PrimaryFirstName VARCHAR(50) NOT NULL,
     PrimaryLastName VARCHAR(50) NOT NULL,
     RequestType ENUM('New','Remove') NOT NULL,
@@ -115,7 +116,6 @@ CREATE TABLE CHILD_ENROLLMENT_REQUEST (
     CreatedOn DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     ReviewedOn DATETIME NULL,
     PRIMARY KEY (ChildFirstName, ChildLastName, CreatedOn),
-    FOREIGN KEY (ChildFirstName, ChildLastName) REFERENCES CHILD (FirstName, LastName),
     FOREIGN KEY (PrimaryFirstName, PrimaryLastName) REFERENCES CARETAKER_PROFILE (FirstName, LastName)
 );
 
@@ -196,21 +196,20 @@ INSERT INTO USER_ACCOUNT_REQUEST
 ('Elena','Brooks','9725550103',NULL,'elena@example.com','Remove','Staff','2026-10-09','2026-10-10','ebrooks00','Approved');
 
 INSERT INTO CHILD (FirstName,LastName,DateOfBirth) VALUES
-('Leo','Rivera','2022-04-15'),('Mia','Rivera','2023-05-12'),('Nora','Nguyen','2022-11-03');
+('Leo','Rivera','2022-04-15'),('Mia','Rivera','2023-05-12');
 
 INSERT INTO CHILD_CARETAKER
 (ChildFirstName,ChildLastName,CaretakerFirstName,CaretakerLastName,IsPrimaryCaretaker) VALUES
 ('Leo','Rivera','Jordan','Rivera',1),('Mia','Rivera','Jordan','Rivera',1),
-('Leo','Rivera','Maria','Rivera',0),('Mia','Rivera','Maria','Rivera',0),
-('Nora','Nguyen','Nina','Nguyen',1);
+('Leo','Rivera','Maria','Rivera',0),('Mia','Rivera','Maria','Rivera',0);
 UPDATE CHILD SET IsArchived=0, EnrolledOn='2026-09-08' WHERE FirstName='Leo' AND LastName='Rivera';
 UPDATE CHILD SET IsArchived=0, EnrolledOn='2026-09-08' WHERE FirstName='Mia' AND LastName='Rivera';
 
 INSERT INTO CHILD_ENROLLMENT_REQUEST
-(ChildFirstName,ChildLastName,PrimaryFirstName,PrimaryLastName,RequestType,Status,CreatedOn,ReviewedOn) VALUES
-('Leo','Rivera','Jordan','Rivera','New','Approved','2026-09-07','2026-09-08'),
-('Mia','Rivera','Jordan','Rivera','New','Approved','2026-09-07','2026-09-08'),
-('Nora','Nguyen','Nina','Nguyen','New','Pending','2026-10-14',NULL);
+(ChildFirstName,ChildLastName,DateOfBirth,PrimaryFirstName,PrimaryLastName,RequestType,Status,CreatedOn,ReviewedOn) VALUES
+('Leo','Rivera','2022-04-15','Jordan','Rivera','New','Approved','2026-09-07','2026-09-08'),
+('Mia','Rivera','2023-05-12','Jordan','Rivera','New','Approved','2026-09-07','2026-09-08'),
+('Nora','Nguyen','2022-11-03','Nina','Nguyen','New','Pending','2026-10-14',NULL);
 
 INSERT INTO ATTENDANCE
 (ChildFirstName,ChildLastName,DroppedOffAt,DropoffCaretakerFirstName,DropoffCaretakerLastName,

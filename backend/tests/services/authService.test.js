@@ -41,7 +41,7 @@ test('login endpoint preserves authentication behavior', async (t) => {
       return [[user].filter(Boolean)];
     }
     if (sql.includes('FROM USER_SESSION us')) return [[sessionUser].filter(Boolean)];
-    if (sql === 'SELECT FirstName, LastName FROM CARETAKER_PROFILE WHERE Username = ?') {
+    if (sql.includes('FROM CARETAKER_PROFILE WHERE Username = ?')) {
       return [[caretaker].filter(Boolean)];
     }
     if (sql === 'SELECT FirstName, LastName FROM STAFF_PROFILE WHERE Username = ?') {
@@ -74,7 +74,10 @@ test('login endpoint preserves authentication behavior', async (t) => {
 
   function reset() {
     user = { Username: 'alice', Role: 'Caretaker', PasswordHash: shaHash, MustChangePassword: 1 };
-    caretaker = { FirstName: 'Alice', LastName: 'Smith' };
+    caretaker = {
+      FirstName: 'Alice', LastName: 'Smith', Email: 'alice@example.com',
+      Phone: '2145550101', MailingAddress: '1 Main Street',
+    };
     staff = undefined;
     sessionUser = undefined;
     queries = [];
@@ -87,6 +90,7 @@ test('login endpoint preserves authentication behavior', async (t) => {
     const result = await request({ username: 'alice', password: 'password' });
     assert.deepEqual(result.body, {
       username: 'alice', role: 'Caretaker', firstName: 'Alice', lastName: 'Smith', mustChangePassword: true,
+      email: 'alice@example.com', phone: '2145550101', address: '1 Main Street',
     });
     assert.match(result.setCookie, /^smart_children_session=[A-Za-z0-9_-]{43};/);
     assert.match(result.setCookie, /HttpOnly/);
@@ -108,6 +112,7 @@ test('login endpoint preserves authentication behavior', async (t) => {
     const result = await request({ username: 'alice', password: 'password' });
     assert.deepEqual(result.body, {
       username: 'alice', role: 'Staff', firstName: 'A', lastName: 'B', mustChangePassword: false,
+      email: '', phone: '', address: '',
     });
     assert.equal(queries.length, 6);
   });
@@ -190,6 +195,7 @@ test('login endpoint preserves authentication behavior', async (t) => {
       status: 200,
       body: {
         username: 'alice', role: 'Caretaker', firstName: 'Alice', lastName: 'Smith', mustChangePassword: true,
+        email: '', phone: '', address: '',
       },
     });
     assert.equal(queries.length, 1);

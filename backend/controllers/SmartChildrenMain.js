@@ -1,4 +1,5 @@
 import * as AccountService from '../services/AccountService.js';
+import * as ChildEnrollmentService from '../services/ChildEnrollmentService.js';
 
 const SESSION_COOKIE = 'smart_children_session';
 const SESSION_MAX_AGE_SECONDS = 8 * 60 * 60;
@@ -56,6 +57,25 @@ export async function requireAdministrator(req, _res, next) {
   }
 }
 
+function requireRoles(...roles) {
+  return async (req, _res, next) => {
+    try {
+      const user = await AccountService.getCurrentSession(readSessionToken(req));
+      if (!roles.includes(user.role)) {
+        const roleName = roles.length === 1 ? roles[0] : 'staff';
+        throw AccountService.httpError(403, `${roleName} access is required`);
+      }
+      req.user = user;
+      next();
+    } catch (error) {
+      next(error);
+    }
+  };
+}
+
+export const requireCaretaker = requireRoles('Caretaker');
+export const requireStaff = requireRoles('Staff', 'Administrator');
+
 export async function createAccountRequest(req, res) {
   await AccountService.createAccountRequest(req.body);
   res.status(201).end();
@@ -101,5 +121,50 @@ export async function searchUser(req, res) {
     req.query.lastName,
     req.query.phone,
     req.query.q,
+  ));
+}
+
+export async function getAllUserAccounts(_req, res) {
+  res.json(await AccountService.getAllUserAccounts());
+}
+
+export async function createChildEnrollmentRequest(req, res) {
+  const result = await ChildEnrollmentService.createChildEnrollmentRequest(req.body, req.user.username);
+  res.status(201).json(result);
+}
+
+export async function searchChild(req, res) {
+  res.json(await ChildEnrollmentService.searchChild(
+    req.user.username,
+    req.query.firstName,
+    req.query.lastName,
+  ));
+}
+
+export async function getChild(req, res) {
+  res.json(await ChildEnrollmentService.getChild(
+    req.user.username,
+    req.params.firstName,
+    req.params.lastName,
+  ));
+}
+
+export async function requestChildRemoval(req, res) {
+  const result = await ChildEnrollmentService.requestChildRemoval(
+    req.user.username,
+    req.params.firstName,
+    req.params.lastName,
+  );
+  res.status(201).json(result);
+}
+
+export async function getChildRequestsQueue(_req, res) {
+  res.json(await ChildEnrollmentService.getChildRequestsQueue());
+}
+
+export async function processChildEnrollment(req, res) {
+  res.json(await ChildEnrollmentService.processChildEnrollment(
+    req.params.requestId,
+    req.body?.status,
   ));
 }

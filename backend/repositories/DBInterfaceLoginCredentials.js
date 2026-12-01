@@ -2,7 +2,7 @@ import { pool } from '../db.js';
 
 export async function findActiveUser(username) {
   const [[user]] = await pool.execute(
-    `SELECT a.Username, a.Role, l.PasswordHash, l.MustChangePassword
+    `SELECT a.Username, a.Role, a.Email, l.PasswordHash, l.MustChangePassword
      FROM USER_ACCOUNT a JOIN USER_LOGIN l ON l.Username = a.Username
      WHERE a.Username = ? AND a.IsArchived = FALSE`, [username]);
   return user;
@@ -50,7 +50,10 @@ export async function findSessionUser(tokenHash) {
   const [[user]] = await pool.execute(
     `SELECT a.Username, a.Role, l.MustChangePassword,
             COALESCE(c.FirstName, s.FirstName, '') AS FirstName,
-            COALESCE(c.LastName, s.LastName, '') AS LastName
+            COALESCE(c.LastName, s.LastName, '') AS LastName,
+            COALESCE(c.Email, a.Email, '') AS Email,
+            COALESCE(c.Phone, '') AS Phone,
+            COALESCE(c.MailingAddress, '') AS MailingAddress
      FROM USER_SESSION us
      JOIN USER_ACCOUNT a ON a.Username = us.Username
      JOIN USER_LOGIN l ON l.Username = a.Username

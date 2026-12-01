@@ -76,6 +76,9 @@ export async function login(username, password) {
     role: user.Role,
     firstName: names.FirstName ?? '',
     lastName: names.LastName ?? '',
+    email: names.Email ?? user.Email ?? '',
+    phone: names.Phone ?? '',
+    address: names.MailingAddress ?? '',
     mustChangePassword: !!user.MustChangePassword,
     sessionToken,
   };
@@ -136,6 +139,9 @@ export async function getCurrentSession(sessionToken) {
     role: user.Role,
     firstName: user.FirstName,
     lastName: user.LastName,
+    email: user.Email || '',
+    phone: user.Phone || '',
+    address: user.MailingAddress || '',
     mustChangePassword: !!user.MustChangePassword,
   };
 }
@@ -212,6 +218,21 @@ export async function updateUserProfile(usernameInput, phoneInput, addressInput)
   await accounts.updateUserProfile(username, phone, mailingAddress);
 }
 
+export async function getAllUserAccounts() {
+  const users = await accounts.getAllUserAccounts();
+  return users.map((user) => ({
+    username: user.Username,
+    firstName: user.FirstName,
+    lastName: user.LastName,
+    phone: user.Phone,
+    email: user.Email,
+    mailingAddress: user.MailingAddress || '',
+    role: user.Role,
+    isArchived: !!user.IsArchived,
+    isPrimaryCaretaker: !!user.IsPrimaryCaretaker,
+  }));
+}
+
 export async function searchUser(firstNameInput, lastNameInput, phoneInput, queryInput) {
   const firstName = cleanText(firstNameInput);
   const lastName = cleanText(lastNameInput);
@@ -219,6 +240,9 @@ export async function searchUser(firstNameInput, lastNameInput, phoneInput, quer
   const query = cleanText(queryInput);
   if (firstName.length > 50 || lastName.length > 50 || phone.length > 10 || query.length > 254) {
     throw httpError(400, 'Search values exceed their allowed lengths');
+  }
+  if (!firstName && !lastName && !phone && !query) {
+    throw httpError(400, 'At least one search value is required');
   }
   const users = await accounts.searchUser(firstName, lastName, phone, query);
   return users.map((user) => ({

@@ -181,6 +181,27 @@ test('account request and administrator endpoints', async (t) => {
     assert.deepEqual(queries.at(-1).params, ['%Jordan%', '%469555%']);
   });
 
+  await t.test('loads the initial account list from its dedicated endpoint', async () => {
+    sessionRole = 'Administrator';
+    queryHandler = (sql, params) => {
+      assert.match(sql, /UNION ALL/);
+      assert.doesNotMatch(sql, /\) AS users\s+WHERE/);
+      assert.deepEqual(params, []);
+      return [[{
+        Username: 'jrivera44', Role: 'Caretaker', Email: 'jordan@example.com', IsArchived: 0,
+        FirstName: 'Jordan', LastName: 'Rivera', Phone: '4695550102',
+        MailingAddress: '123 Main Street', IsPrimaryCaretaker: 1,
+      }]];
+    };
+    const result = await request('GET', '/admin/accounts', undefined, true);
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.body[0], {
+      username: 'jrivera44', firstName: 'Jordan', lastName: 'Rivera', phone: '4695550102',
+      email: 'jordan@example.com', mailingAddress: '123 Main Street', role: 'Caretaker',
+      isArchived: false, isPrimaryCaretaker: true,
+    });
+  });
+
   await t.test('persists request rejection and supports free-text directory search', async () => {
     sessionRole = 'Administrator';
     transactionHandler = (sql) => {
@@ -207,8 +228,10 @@ test('account request and administrator endpoints', async (t) => {
     assert.equal(searchResult.body[0].username, 'jdoe42');
     assert.deepEqual(queries.at(-1).params, ['%jdoe%', '%jdoe%', '%jdoe%', '%jdoe%', '%jdoe%']);
 
-    const directoryResult = await request('GET', '/admin/accounts/search', undefined, true);
-    assert.equal(directoryResult.status, 200);
-    assert.deepEqual(queries.at(-1).params, []);
+    const queryCount = queries.length;
+    const emptySearchResult = await request('GET', '/admin/accounts/search', undefined, true);
+    assert.equal(emptySearchResult.status, 400);
+    assert.equal(queries.length, queryCount + 1);
+    assert.match(queries.at(-1).sql, /FROM USER_SESSION s/);
   });
 });

@@ -175,26 +175,7 @@ export async function updateUserProfile(username, phone, mailingAddress) {
   });
 }
 
-export async function searchUser(firstName, lastName, phone, query = '') {
-  const filters = [];
-  const params = [];
-  if (query) {
-    const phoneDigits = query.replace(/\D/g, '') || query;
-    filters.push('(Username LIKE ? OR FirstName LIKE ? OR LastName LIKE ? OR Phone LIKE ? OR Email LIKE ?)');
-    params.push(`%${query}%`, `%${query}%`, `%${query}%`, `%${phoneDigits}%`, `%${query}%`);
-  } else if (firstName) {
-    filters.push('FirstName LIKE ?');
-    params.push(`%${firstName}%`);
-  }
-  if (!query && lastName) {
-    filters.push('LastName LIKE ?');
-    params.push(`%${lastName}%`);
-  }
-  if (!query && phone) {
-    filters.push('Phone LIKE ?');
-    params.push(`%${phone}%`);
-  }
-
+async function queryUserAccounts(filters = [], params = []) {
   const [rows] = await pool.execute(
     `SELECT * FROM (
        SELECT a.Username, a.Role, a.Email, a.IsArchived, c.FirstName, c.LastName,
@@ -218,4 +199,31 @@ export async function searchUser(firstName, lastName, phone, query = '') {
      ORDER BY FirstName, LastName, Username`,
     params);
   return rows;
+}
+
+export async function getAllUserAccounts() {
+  return queryUserAccounts();
+}
+
+export async function searchUser(firstName, lastName, phone, query = '') {
+  const filters = [];
+  const params = [];
+  if (query) {
+    const phoneDigits = query.replace(/\D/g, '') || query;
+    filters.push('(Username LIKE ? OR FirstName LIKE ? OR LastName LIKE ? OR Phone LIKE ? OR Email LIKE ?)');
+    params.push(`%${query}%`, `%${query}%`, `%${query}%`, `%${phoneDigits}%`, `%${query}%`);
+  } else if (firstName) {
+    filters.push('FirstName LIKE ?');
+    params.push(`%${firstName}%`);
+  }
+  if (!query && lastName) {
+    filters.push('LastName LIKE ?');
+    params.push(`%${lastName}%`);
+  }
+  if (!query && phone) {
+    filters.push('Phone LIKE ?');
+    params.push(`%${phone}%`);
+  }
+
+  return queryUserAccounts(filters, params);
 }

@@ -324,9 +324,14 @@ export default function ChildrenProfilePage({ children = [], users = [], request
           <button type="button" onClick={() => setRemovalOpen(false)}>Cancel</button>
           <button type="button" onClick={() => {
             try {
-              requestChildRemoval({ childId: child.childId, firstName: child.firstName, lastName: child.lastName, dateOfBirth: child.dateOfBirth, primaryCaretaker, requestCreatedBy: primaryCaretaker, additionalCaretakers, type: "Remove", status: "Pending" });
-              setNotice("Removal request submitted for staff review.");
-              setRemovalOpen(false);
+              Promise.resolve(requestChildRemoval({
+                childId: child.childId,
+                firstName: child.firstName,
+                lastName: child.lastName,
+              })).then(() => {
+                setNotice("Removal request submitted for staff review.");
+                setRemovalOpen(false);
+              }).catch((error) => setNotice(error.message || "Unable to submit removal request."));
             } catch (error) { setNotice(error.message); }
           }}>Submit removal request</button>
         </section>

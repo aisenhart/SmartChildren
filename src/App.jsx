@@ -53,8 +53,8 @@ function App() {
     return true;
   }
 
-  function logIn({ username, firstName, lastName, role, mustChangePassword }) {
-    const user = { username, firstName, lastName, role, mustChangePassword: Boolean(mustChangePassword) };
+  function logIn({ username, firstName, lastName, role, email, phone, address, mustChangePassword }) {
+    const user = { username, firstName, lastName, role, email, phone, address, mustChangePassword: Boolean(mustChangePassword) };
     setCurrentUser(user);
     navigate(homePathForRole(role), { replace: true });
   }
