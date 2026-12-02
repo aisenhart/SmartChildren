@@ -4,9 +4,7 @@ import styles from "./SideMenu.module.css";
 export default function SideMenu({ currentUser, logOut, onOpenPasswordModal, role = "Administrator", isPrimaryCaretaker = false }) {
   const isStaff = role === "Staff";
   const isCaretaker = role === "Caretaker";
-  const profilePath = role === "Administrator"
-    ? `/admin/users/${encodeURIComponent(currentUser.firstName)}/${encodeURIComponent(currentUser.lastName)}`
-    : `/${role.toLowerCase()}/profile`;
+  const profilePath = role === "Administrator" ? `/admin/users/${encodeURIComponent(currentUser.username)}` : `/${role.toLowerCase()}/profile`;
 
   function links() {
     if (isStaff) {

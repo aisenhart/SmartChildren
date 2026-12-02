@@ -1,9 +1,9 @@
-import { attendanceCounts, formatDate, localDate } from "../../helpers/attendance";
+import { attendanceStatus, formatDate } from "../../helpers/attendance";
 import styles from "./StaffHomePage.module.css";
 
-export default function StaffHomePage({ requests, children = [] }) {
-  const today = localDate();
-  const attendance = attendanceCounts(children, today);
+export default function StaffHomePage({ today, requests, children = [] }) {
+  const attendance = { in: 0, out: 0, "not-in": 0 };
+  for (const child of children) attendance[attendanceStatus(child.attendanceRecords, today)]++;
   const enrolledChildren = children.filter((child) => !child.isArchived).length;
   const pendingRequests = requests.filter((request) => request.status === "Pending").length;
 

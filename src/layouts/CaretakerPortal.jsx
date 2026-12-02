@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { matchPath, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useState } from "react";
 import ChangePasswordModal from "../components/ChangePasswordModal";
 import SideMenu from "../components/SideMenu";
@@ -7,24 +7,23 @@ import CaretakerChildrenPage from "../pages/caretaker/CaretakerChildrenPage";
 import CaretakerAdmissionPage from "../pages/caretaker/CaretakerAdmissionPage";
 import CaretakerChildProfilePage from "../pages/caretaker/CaretakerChildProfilePage";
 import UserProfilePage from "../pages/users/UserProfilePage";
-import useChildren from "../hooks/useChildren";
 import useCaretakerChildren from "../hooks/useCaretakerChildren";
-import useRequests from "../hooks/useRequests";
 
 export default function CaretakerPortal({ currentUser, logOut, onChangePassword }) {
-  const { children: localChildren, payChildPaymentRecord } = useChildren(currentUser.role);
-  const { requests } = useRequests("child");
+  const { pathname, key } = useLocation();
+  const listRoute = matchPath("/caretaker", pathname) || matchPath("/caretaker/children", pathname);
   const {
     children: myChildren,
     isLoading: isLoadingChildren,
     error: childrenError,
+    refreshChildren,
     searchChild,
     getChild,
     createChildEnrollmentRequest,
     requestChildRemoval,
     addAuthorizedCaretaker,
     removeAuthorizedCaretaker,
-  } = useCaretakerChildren();
+  } = useCaretakerChildren(listRoute ? key : null);
   const caretaker = {
     ...currentUser,
     id: currentUser.username,
@@ -33,6 +32,8 @@ export default function CaretakerPortal({ currentUser, logOut, onChangePassword 
   const isPrimaryCaretaker = myChildren.length > 0;
   const [isModalOpen, setIsModalOpen] = useState(Boolean(currentUser.mustChangePassword));
 
+  const childListStatus = isLoadingChildren ? <p role="status">Loading children…</p> : childrenError ?
+    <div role="alert">{childrenError} <button type="button" onClick={refreshChildren}>Retry</button></div> : null;
   return (
     <div className="app-layout">
       <SideMenu
@@ -50,10 +51,10 @@ export default function CaretakerPortal({ currentUser, logOut, onChangePassword 
       />
       <main>
         <Routes>
-          <Route index element={<CaretakerHomePage currentUser={{ ...caretaker, isPrimaryCaretaker }} children={myChildren} />} />
+          <Route index element={childListStatus || <CaretakerHomePage currentUser={{ ...caretaker, isPrimaryCaretaker }} children={myChildren} />} />
           <Route path="profile" element={<UserProfilePage users={[caretaker]} currentUser={caretaker} isSelfProfile backPath="/caretaker" />} />
-          <Route path="children" element={<CaretakerChildrenPage children={myChildren} onSearch={searchChild} isLoading={isLoadingChildren} error={childrenError} />} />
-          <Route path="children/:firstName/:lastName/profile" element={isLoadingChildren ? <p role="status">Loading children...</p> : isPrimaryCaretaker ? <CaretakerChildProfilePage getChild={getChild} localChildren={localChildren} requestChildRemoval={requestChildRemoval} requests={requests} users={[caretaker]} payChildPaymentRecord={payChildPaymentRecord} addAuthorizedCaretaker={addAuthorizedCaretaker} removeAuthorizedCaretaker={removeAuthorizedCaretaker} /> : <Navigate to="/caretaker/children" replace />} />
+          <Route path="children" element={<CaretakerChildrenPage children={myChildren} onSearch={searchChild} onRetry={refreshChildren} isLoading={isLoadingChildren} error={childrenError} />} />
+          <Route path="children/:firstName/:lastName/profile" element={<CaretakerChildProfilePage getChild={getChild} requestChildRemoval={requestChildRemoval} addAuthorizedCaretaker={addAuthorizedCaretaker} removeAuthorizedCaretaker={removeAuthorizedCaretaker} />} />
           <Route path="requests/new" element={<CaretakerAdmissionPage currentUser={caretaker} addRequest={createChildEnrollmentRequest} />} />
           <Route path="*" element={<Navigate to="/caretaker" replace />} />
         </Routes>

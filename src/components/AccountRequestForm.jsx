@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { validName, nameMessage } from "../helpers/admission";
 import { apiRequest } from "../helpers/api";
 import styles from "./LoginForm.module.css";
 
@@ -11,11 +12,19 @@ export default function AccountRequestForm({ onBack }) {
   async function submit(event) {
     event.preventDefault();
     setError("");
+    const body = Object.fromEntries(new FormData(event.currentTarget));
+    for (const field of ["firstName", "lastName"]) {
+      if (!validName(body[field])) {
+        setError(`${field === "firstName" ? "First name" : "Last name"}: ${nameMessage}`);
+        event.currentTarget.elements.namedItem(field)?.focus();
+        return;
+      }
+    }
     setIsSubmitting(true);
     try {
       await apiRequest("/api/account-requests", {
         method: "POST",
-        body: Object.fromEntries(new FormData(event.currentTarget)),
+        body,
       });
       setSubmitted(true);
     } catch (error) {
@@ -42,11 +51,11 @@ export default function AccountRequestForm({ onBack }) {
 
       <label htmlFor="request-first-name">
         First name
-        <input id="request-first-name" name="firstName" autoComplete="given-name" maxLength={100} required />
+        <input id="request-first-name" name="firstName" autoComplete="given-name" maxLength={50} required />
       </label>
       <label htmlFor="request-last-name">
         Last name
-        <input id="request-last-name" name="lastName" autoComplete="family-name" maxLength={100} required />
+        <input id="request-last-name" name="lastName" autoComplete="family-name" maxLength={50} required />
       </label>
       <label htmlFor="request-email">
         Email

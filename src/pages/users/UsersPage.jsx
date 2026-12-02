@@ -2,39 +2,27 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { formatPhoneNumber } from "../../helpers/userContact";
 import { apiRequest } from "../../helpers/api";
+import AttendancePagination from "../../components/AttendancePagination";
 import styles from "./Users.module.css";
 
 export default function UsersPage({ users, pagesize=5 }) {
   const location = useLocation();
   const [search, setSearch] = useState("");
-  const [searchResults, setSearchResults] = useState(null);
-  const [searchError, setSearchError] = useState("");
-  const [isSearching, setIsSearching] = useState(false);
+  const [response, setResponse] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
 
   const query = search.trim();
 
   useEffect(() => {
-    if (!query) {
-      setSearchResults(null);
-      setSearchError("");
-      setIsSearching(false);
-      return undefined;
-    }
+    if (!query) return;
 
     let active = true;
     const timer = setTimeout(async () => {
-      setIsSearching(true);
       try {
-        const result = await apiRequest(`/api/admin/accounts/search?q=${encodeURIComponent(query)}`);
-        if (active) {
-          setSearchResults(result ?? []);
-          setSearchError("");
-        }
+        const users = await apiRequest(`/api/admin/accounts/search?q=${encodeURIComponent(query)}`);
+        if (active) setResponse({ query, users });
       } catch (error) {
-        if (active) setSearchError(error.message || "Unable to search users.");
-      } finally {
-        if (active) setIsSearching(false);
+        if (active) setResponse({ query, error: error.message || "Unable to search users." });
       }
     }, 250);
 
@@ -44,7 +32,10 @@ export default function UsersPage({ users, pagesize=5 }) {
     };
   }, [query]);
 
-  const filteredUsers = (query ? searchResults ?? [] : users).filter((user) => !user.isArchived);
+  const currentResponse = response?.query === query ? response : null;
+  const isSearching = query && !currentResponse;
+  const searchError = currentResponse?.error;
+  const filteredUsers = (query ? currentResponse?.users ?? [] : users).filter((user) => !user.isArchived);
 
   const totalItems = filteredUsers.length;
   const totalPages = Math.ceil(totalItems / pagesize) || 1;
@@ -70,6 +61,7 @@ export default function UsersPage({ users, pagesize=5 }) {
           placeholder="Search by name, username, phone, or email"
           value={search}
           onChange={(event) => {
+            if (event.target.value.trim() !== query) setResponse(null);
             setCurrentPage(1);
             setSearch(event.target.value);
           }}
@@ -78,11 +70,13 @@ export default function UsersPage({ users, pagesize=5 }) {
 
       {searchError && <p role="alert">{searchError}</p>}
       {isSearching && <p role="status">Searching...</p>}
-      <p className={styles.usersFound} role="status">{filteredUsers.length} users found</p>
-
-      {filteredUsers.length === 0 ? (
-        <p>No matching users. Try a different search.</p>
-      ) : (
+      {!isSearching && !searchError && (
+        <>
+          <p className={styles.usersFound} role="status">{totalItems} users found</p>
+          {totalItems === 0 && <p>No matching users. Try a different search.</p>}
+        </>
+      )}
+      {totalItems > 0 && (
         <div className={styles.panel}>
           <table className={styles.table} aria-label="User directory">
             <thead>
@@ -97,59 +91,22 @@ export default function UsersPage({ users, pagesize=5 }) {
             </thead>
             <tbody>
               {paginatedUsers.map((user) => (
-                <tr key={`${user.firstName} ${user.lastName}`}>
-                  <td>{`${user.firstName} ${user.lastName}`.trim()}</td>
+                <tr key={user.username}>
+                  <td>{`${user.firstName} ${user.lastName}`.trim() || user.username}</td>
                   <td>{user.username}</td>
                   <td>{user.role}</td>
                   <td>{user.email}</td>
                   <td>{formatPhoneNumber(user.phone ?? "") || "—"}</td>
                   <td>
-                    <Link to={`/admin/users/${encodeURIComponent(user.firstName)}/${encodeURIComponent(user.lastName)}`} aria-label={`View ${user.username}`}>View</Link>
+                    <Link to={`/admin/users/${encodeURIComponent(user.username)}`} aria-label={`View ${user.username}`}>View</Link>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
 
-            {totalItems > 0 && (
-              <div className={styles.paginationContainer}>
-                <div className={styles.pagination}>
+          <AttendancePagination total={totalItems} page={safeCurrentPage} onPageChange={setCurrentPage} pageSize={pagesize} label="User directory pagination" />
 
-                  <span className={styles.itemsSummary}>
-                    Showing <strong>{startIndex + 1}</strong>–
-                    <strong>{endIndex}</strong> of <strong>{totalItems}</strong>
-                  </span>
-
-                  <button
-                    type="button"
-                    className={styles.iconButton}
-                    onClick={() => setCurrentPage((prev) => prev - 1)}
-                    disabled={safeCurrentPage === 1}
-                    aria-label="Previous page">
-                    <span className="material-symbols-outlined">
-                      chevron_left
-                    </span>
-                  </button>
-
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                    <span className={styles.pageNumber} key={page}>
-                      Page {page}
-                    </span>
-                  ))}
-
-                  <button
-                    type="button"
-                    className={styles.iconButton}
-                    onClick={() => setCurrentPage((prev) => prev + 1)}
-                    disabled={safeCurrentPage === totalPages}
-                    aria-label="Next page">
-                    <span className="material-symbols-outlined">
-                      chevron_right
-                    </span>
-                  </button>
-                </div>
-              </div>
-            )} 
         </div>
       )}
     </div>

@@ -93,6 +93,7 @@ export default function ChangePasswordModal({ isOpen, isRequired = false, onClos
         return;
       }
 
+      if (isRequired) return;
       setErrors({});
       setSuccessMessage("Password changed successfully!");
       setTimeout(() => {

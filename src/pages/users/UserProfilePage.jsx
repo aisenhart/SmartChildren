@@ -1,17 +1,14 @@
 import { useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { formatPhoneNumber } from "../../helpers/userContact";
+import { apiRequest } from "../../helpers/api";
 import styles from "./Users.module.css";
 
-export default function UserProfilePage({ users, removeUser, currentUser, isSelfProfile = false, backPath = "/admin/users" }) {
-  const { firstName, lastName } = useParams();
-  const location = useLocation();
-  const navigate = useNavigate();
-  const [error, setError] = useState("");
-  const [isRemoving, setIsRemoving] = useState(false);
+export default function UserProfilePage({ users, requestRemoval, currentUser, isSelfProfile = false, backPath = "/admin/users" }) {
+  const { username } = useParams();
   const user = isSelfProfile
     ? users.find((item) => item.username === currentUser?.username)
-    : users.find((item) => item.firstName === firstName && item.lastName === lastName);
+    : users.find((item) => item.username === username);
 
   if (!user || user.isArchived) {
     return (
@@ -22,6 +19,14 @@ export default function UserProfilePage({ users, removeUser, currentUser, isSelf
     );
   }
 
+  return <ProfileDetails key={user.username} {...{ user, requestRemoval, isSelfProfile, backPath }} />;
+}
+
+function ProfileDetails({ user, requestRemoval, isSelfProfile, backPath }) {
+  const location = useLocation();
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState("");
+  const [isRemoving, setIsRemoving] = useState(false);
   const fullName = `${user.firstName} ${user.lastName}`.trim() || "Administrator";
   const removalNote = user.role === "Administrator"
     ? "Administrator accounts cannot be removed."
@@ -30,14 +35,16 @@ export default function UserProfilePage({ users, removeUser, currentUser, isSelf
       : "";
 
   async function handleRemove() {
-    if (!window.confirm(`Remove ${fullName}? This will archive their account and remove them from the user directory.`)) {
+    if (!window.confirm(`Request removal of ${user.username}? An administrator will review the request.`)) {
       return;
     }
 
     try {
       setIsRemoving(true);
-      await removeUser(firstName, lastName);
-      navigate("/admin/users", { replace: true, state: { removed: fullName } });
+      setError("");
+      if (isSelfProfile) await apiRequest("/api/account-removal-requests", { method: "POST" });
+      else await requestRemoval(user.username);
+      setSubmitted(true);
     } catch (error) {
       setError(error.message);
     } finally {
@@ -61,32 +68,33 @@ export default function UserProfilePage({ users, removeUser, currentUser, isSelf
           <dt>Username</dt><dd>{user.username}</dd>
           <dt>Role</dt><dd>{user.role}</dd>
           <dt>Email</dt><dd>{user.email || "—"}</dd>
+          {user.role !== "Administrator" && <>
           <dt>First name</dt><dd>{user.firstName}</dd>
           <dt>Last name</dt><dd>{user.lastName}</dd>
           <dt>Phone</dt><dd>{formatPhoneNumber(user.phone ?? "") || "—"}</dd>
-          <dt>Mailing address</dt><dd>{user.address || "—"}</dd>
+          {user.role === "Caretaker" && <><dt>Mailing address</dt><dd>{user.address || "—"}</dd></>}
+          </>}
         </dl>
-        {!isSelfProfile && <>
-          <div className={styles.profileActions}>
-            {user.role !== "Administrator" && (
-              <Link className={styles.editLink} to={`/admin/users/${encodeURIComponent(firstName)}/${encodeURIComponent(lastName)}/edit`}>Edit contact information</Link>
+        <div className={styles.profileActions}>
+            {!isSelfProfile && (
+              <Link className={styles.editLink} to={`/admin/users/${encodeURIComponent(user.username)}/edit`}>Edit contact information</Link>
             )}
-            <button
+            {user.role !== "Administrator" && <button
               type="button"
               className={styles.removeButton}
               onClick={handleRemove}
-              disabled={Boolean(removalNote) || isRemoving}
+              disabled={submitted || isRemoving}
               aria-describedby={removalNote ? "removal-note" : undefined}
             >
-              {isRemoving ? "Removing..." : "Remove user"}
-            </button>
+              {isRemoving ? "Submitting..." : "Request account removal"}
+            </button>}
           </div>
-          {removalNote && (
+          {submitted && <p role="status">Your removal request is pending administrator review.</p>}
+          {removalNote && user.role !== "Administrator" && (
             <p id="removal-note" className={styles.removalNote}>
               {removalNote}
             </p>
           )}
-        </>}
       </section>
     </div>
   );

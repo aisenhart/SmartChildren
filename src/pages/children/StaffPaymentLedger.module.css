@@ -1,0 +1,97 @@
+.ledger {
+  container-type: inline-size;
+}
+
+.editor {
+  display: grid;
+  gap: 10px;
+  margin: 20px 0 24px;
+}
+
+.editor h3, .editor p { margin: 0; }
+.editor h3, .ledgerTitle { font-size: 1rem; }
+.ledgerTitle { margin: 0 0 12px; }
+.notice { color: #315e45; }
+
+.fields, .controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+
+.editor .fields label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  width: 10.5rem;
+  max-width: 100%;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.fields input { min-width: 0; font-weight: 400; }
+.controls { gap: 8px; }
+
+.tableScroll { max-width: 100%; overflow-x: auto; }
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th, .table td {
+  padding: 12px 10px;
+  text-align: right;
+  vertical-align: middle;
+}
+
+.table thead th {
+  background: #dacfbf;
+  color: #4a4641;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.table tr > :is(:first-child, :nth-child(3), :last-child) {
+  text-align: left;
+}
+
+.table tbody tr { border-bottom: 1px solid #e9e2d9; }
+.table tbody th, .table tbody td { white-space: nowrap; }
+.table tbody th { font-weight: 600; }
+.table td:last-child, .table th:last-child { padding-left: 18px; }
+.table .action button { padding: 6px 12px; }
+
+.dateLabel { display: none; }
+.paid, .unpaid { display: block; margin-top: 3px; font-size: 0.8125rem; font-weight: 400; }
+.paid { color: #315e45; }
+.unpaid { color: #974332; }
+.locked { color: #655e58; }
+
+@container (max-width: 48rem) {
+  .table { display: block; }
+  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table tbody { display: block; }
+  .table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    padding: 16px 0;
+    border-top: 1px solid #ded6cc;
+    border-bottom: 0;
+  }
+  .table tbody th, .table tbody td { display: block; padding: 0; text-align: left; }
+  .table tbody th { grid-column: 1 / -1; }
+  .dateLabel { display: inline; }
+  .paid, .unpaid { display: inline-block; margin: 0 0 0 10px; }
+  .table td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 3px; color: #655e58; font-size: 0.8125rem; white-space: normal; }
+  .table tbody .action { grid-column: 1 / -1; padding: 0; }
+}
+
+@container (max-width: 28rem) {
+  .fields label { flex: 1 1 8.75rem; }
+  .controls { flex-basis: 100%; }
+  .table tbody tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

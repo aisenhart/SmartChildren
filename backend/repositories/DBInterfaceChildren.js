@@ -1,10 +1,11 @@
 import { pool } from '../db.js';
+import { lockMatchingCaretaker } from './DBInterfaceProfiles.js';
 
 function httpError(status, message) {
   return Object.assign(new Error(message), { status });
 }
 
-async function inTransaction(action) {
+export async function inTransaction(action) {
   const connection = await pool.getConnection();
   try {
     await connection.beginTransaction();
@@ -34,6 +35,9 @@ async function childRows(where, params) {
   const [rows] = await pool.execute(
     `SELECT ch.FirstName, ch.LastName, DATE_FORMAT(ch.DateOfBirth, '%Y-%m-%d') AS DateOfBirth,
             ch.IsArchived,
+            EXISTS (SELECT 1 FROM CHILD_ENROLLMENT_REQUEST pending
+                    WHERE pending.ChildFirstName = ch.FirstName AND pending.ChildLastName = ch.LastName
+                      AND pending.RequestType = 'Remove' AND pending.Status = 'Pending') AS HasPendingRemoval,
             cc.CaretakerFirstName, cc.CaretakerLastName, cc.IsPrimaryCaretaker,
             c.Username AS CaretakerUsername, c.Email, c.Phone, c.MailingAddress
      FROM CHILD ch
@@ -78,6 +82,15 @@ export async function getChild(firstName, lastName) {
   return rows;
 }
 
+export function getStaffChildren() {
+  return childRows(`ch.IsArchived = FALSE OR EXISTS (
+    SELECT 1 FROM ATTENDANCE a
+    WHERE a.ChildFirstName = ch.FirstName AND a.ChildLastName = ch.LastName
+      AND a.DroppedOffAt < CURRENT_DATE + INTERVAL 1 DAY
+      AND (a.PickedUpAt IS NULL OR a.PickedUpAt >= CURRENT_DATE)
+  )`, []);
+}
+
 export async function hasPrimaryCaretakerAccess(username, firstName, lastName) {
   const [[access]] = await pool.execute(
     `SELECT 1 AS HasAccess
@@ -119,56 +132,46 @@ async function lockPrimaryCaretakerChild(connection, username, firstName, lastNa
     : 'Active child was not found');
 }
 
+async function linkSecondaryCaretaker(connection, username, firstName, lastName, caretakerProfile) {
+  const caretaker = await lockMatchingCaretaker(connection, caretakerProfile);
+
+  if (!caretaker) {
+    await connection.execute(
+      `INSERT INTO CARETAKER_PROFILE
+         (FirstName, LastName, Username, Phone, MailingAddress, Email, IsArchived)
+       VALUES (?, ?, NULL, ?, ?, ?, FALSE)`,
+      [caretakerProfile.firstName, caretakerProfile.lastName, caretakerProfile.phone,
+        caretakerProfile.mailingAddress, caretakerProfile.email]);
+  } else if (username === caretaker.Username) {
+    throw httpError(409, 'The primary caretaker is already authorized');
+  }
+
+  const caretakerKey = [caretaker?.FirstName ?? caretakerProfile.firstName, caretaker?.LastName ?? caretakerProfile.lastName];
+  const [[existing]] = await connection.execute(
+    `SELECT IsArchived FROM CHILD_CARETAKER
+     WHERE ChildFirstName = ? AND ChildLastName = ?
+       AND CaretakerFirstName = ? AND CaretakerLastName = ?
+     FOR UPDATE`,
+    [firstName, lastName, ...caretakerKey]);
+  if (existing && !existing.IsArchived) throw httpError(409, 'This caretaker is already authorized');
+
+  await connection.execute(
+    `INSERT INTO CHILD_CARETAKER
+       (ChildFirstName, ChildLastName, CaretakerFirstName, CaretakerLastName, IsPrimaryCaretaker, IsArchived, ArchivedOn)
+     VALUES (?, ?, ?, ?, FALSE, FALSE, NULL)
+     ON DUPLICATE KEY UPDATE IsPrimaryCaretaker = FALSE, IsArchived = FALSE, ArchivedOn = NULL`,
+    [firstName, lastName, ...caretakerKey]);
+  return {
+    ...(caretaker?.Username ? { username: caretaker.Username } : {}),
+    firstName: caretakerKey[0],
+    lastName: caretakerKey[1],
+  };
+}
+
 export async function addChildCaretakerMapping(username, firstName, lastName, caretakerProfile) {
   return inTransaction(async (connection) => {
     await lockPrimaryCaretakerChild(connection, username, firstName, lastName);
-    const [[caretaker]] = await connection.execute(
-      `SELECT Username, FirstName, LastName, IsArchived
-       FROM CARETAKER_PROFILE
-       WHERE FirstName = ? AND LastName = ?
-       FOR UPDATE`,
-      [caretakerProfile.firstName, caretakerProfile.lastName]);
-    if (caretaker?.IsArchived) throw httpError(409, 'This caretaker profile is archived');
-
-    if (!caretaker) {
-      await connection.execute(
-        `INSERT INTO CARETAKER_PROFILE
-           (FirstName, LastName, Username, Phone, MailingAddress, Email, IsArchived)
-         VALUES (?, ?, NULL, ?, ?, ?, FALSE)`,
-        [caretakerProfile.firstName, caretakerProfile.lastName, caretakerProfile.phone,
-          caretakerProfile.mailingAddress, caretakerProfile.email]);
-    } else if (caretaker.Username) {
-      if (username === caretaker.Username) {
-        throw httpError(409, 'The primary caretaker is already authorized');
-      }
-    } else {
-      await connection.execute(
-        `UPDATE CARETAKER_PROFILE
-         SET Phone = ?, MailingAddress = ?, Email = ?
-         WHERE FirstName = ? AND LastName = ? AND Username IS NULL`,
-        [caretakerProfile.phone, caretakerProfile.mailingAddress, caretakerProfile.email,
-          caretakerProfile.firstName, caretakerProfile.lastName]);
-    }
-
-    const [[existing]] = await connection.execute(
-      `SELECT IsArchived FROM CHILD_CARETAKER
-       WHERE ChildFirstName = ? AND ChildLastName = ?
-         AND CaretakerFirstName = ? AND CaretakerLastName = ?
-       FOR UPDATE`,
-      [firstName, lastName, caretakerProfile.firstName, caretakerProfile.lastName]);
-    if (existing && !existing.IsArchived) throw httpError(409, 'This caretaker is already authorized');
-
-    await connection.execute(
-      `INSERT INTO CHILD_CARETAKER
-         (ChildFirstName, ChildLastName, CaretakerFirstName, CaretakerLastName, IsPrimaryCaretaker, IsArchived, ArchivedOn)
-       VALUES (?, ?, ?, ?, FALSE, FALSE, NULL)
-       ON DUPLICATE KEY UPDATE IsPrimaryCaretaker = FALSE, IsArchived = FALSE, ArchivedOn = NULL`,
-      [firstName, lastName, caretakerProfile.firstName, caretakerProfile.lastName]);
-    return {
-      ...(caretaker?.Username ? { username: caretaker.Username } : {}),
-      firstName: caretaker?.FirstName || caretakerProfile.firstName,
-      lastName: caretaker?.LastName || caretakerProfile.lastName,
-    };
+    return linkSecondaryCaretaker(connection, username, firstName, lastName, caretakerProfile);
   });
 }
 
@@ -194,14 +197,28 @@ export async function removeChildCaretakerMapping(username, firstName, lastName,
   });
 }
 
+async function lockEnrollmentIdentity(connection, firstName, lastName, dateOfBirth, primaryFirst, primaryLast) {
+  const [[child]] = await connection.execute(
+    `SELECT IsArchived, DateOfBirth = ? AS MatchesBirthDate FROM CHILD
+     WHERE FirstName = ? AND LastName = ? FOR UPDATE`, [dateOfBirth, firstName, lastName]);
+  if (!child) return false;
+  if (!child.IsArchived) throw httpError(409, 'A child with this name is already enrolled.');
+  const collision = 'An existing record has this name. Staff must confirm the child and primary caretaker before enrollment.';
+  if (!child.MatchesBirthDate) throw httpError(409, collision);
+
+  // Legacy pending records and withdrawn children retain their archived primary link.
+  const [priorFamilies] = await connection.execute(
+    `SELECT CaretakerFirstName = ? AND CaretakerLastName = ? AS MatchesPrimary
+     FROM CHILD_CARETAKER WHERE ChildFirstName = ? AND ChildLastName = ?
+       AND IsPrimaryCaretaker = TRUE LIMIT 2 FOR UPDATE`, [primaryFirst, primaryLast, firstName, lastName]);
+  if (priorFamilies.length !== 1 || !priorFamilies[0].MatchesPrimary) throw httpError(409, collision);
+  return true;
+}
+
 export async function addChildEnrollmentRequest(request) {
   return inTransaction(async (connection) => {
-    const [[existingChild]] = await connection.execute(
-      'SELECT IsArchived FROM CHILD WHERE FirstName = ? AND LastName = ? FOR UPDATE',
-      [request.firstName, request.lastName]);
-    if (existingChild && !existingChild.IsArchived) {
-      throw httpError(409, 'A child with this name is already enrolled');
-    }
+    await lockEnrollmentIdentity(connection, request.firstName, request.lastName, request.dateOfBirth,
+      request.primaryCaretaker.firstName, request.primaryCaretaker.lastName);
 
     const [[existingRequest]] = await connection.execute(
       `SELECT CreatedOn FROM CHILD_ENROLLMENT_REQUEST
@@ -212,9 +229,10 @@ export async function addChildEnrollmentRequest(request) {
 
     await connection.execute(
       `INSERT INTO CHILD_ENROLLMENT_REQUEST
-         (ChildFirstName, ChildLastName, DateOfBirth, PrimaryFirstName, PrimaryLastName, RequestType)
-       VALUES (?, ?, ?, ?, ?, 'New')`,
-      [request.firstName, request.lastName, request.dateOfBirth, request.primaryCaretaker.firstName, request.primaryCaretaker.lastName]);
+         (ChildFirstName, ChildLastName, DateOfBirth, PrimaryFirstName, PrimaryLastName, RequestType, AdditionalCaretakers)
+       VALUES (?, ?, ?, ?, ?, 'New', ?)`,
+      [request.firstName, request.lastName, request.dateOfBirth, request.primaryCaretaker.firstName, request.primaryCaretaker.lastName,
+        JSON.stringify(request.additionalCaretakers || [])]);
 
     const [[created]] = await connection.execute(
       `SELECT DATE_FORMAT(CreatedOn, '%Y-%m-%d %H:%i:%s') AS CreatedOn
@@ -278,19 +296,29 @@ export async function getChildRequestsQueue() {
             DATE_FORMAT(r.DateOfBirth, '%Y-%m-%d') AS DateOfBirth,
             r.PrimaryFirstName, r.PrimaryLastName, r.RequestType,
             r.Status, DATE_FORMAT(r.CreatedOn, '%Y-%m-%d %H:%i:%s') AS CreatedOn,
-            c.Email, c.Phone, c.MailingAddress
+            c.Email, c.Phone, c.MailingAddress, r.AdditionalCaretakers,
+            secondary.FirstName AS SecondaryFirstName, secondary.LastName AS SecondaryLastName,
+            secondary.Email AS SecondaryEmail, secondary.Phone AS SecondaryPhone,
+            secondary.MailingAddress AS SecondaryAddress
      FROM CHILD_ENROLLMENT_REQUEST r
      JOIN CARETAKER_PROFILE c
        ON c.FirstName = r.PrimaryFirstName AND c.LastName = r.PrimaryLastName
+     LEFT JOIN CHILD_CARETAKER cc
+       ON r.RequestType = 'Remove' AND cc.ChildFirstName = r.ChildFirstName AND cc.ChildLastName = r.ChildLastName
+         AND cc.IsPrimaryCaretaker = FALSE AND cc.IsArchived = FALSE
+     LEFT JOIN CARETAKER_PROFILE secondary
+       ON secondary.FirstName = cc.CaretakerFirstName AND secondary.LastName = cc.CaretakerLastName
+         AND secondary.IsArchived = FALSE
      WHERE r.Status = 'Pending'
-     ORDER BY r.CreatedOn, r.ChildFirstName, r.ChildLastName`);
+     ORDER BY r.CreatedOn, r.ChildFirstName, r.ChildLastName, secondary.FirstName, secondary.LastName`);
   return rows;
 }
 
 export async function processChildEnrollmentRequest(request, status) {
   return inTransaction(async (connection) => {
     const [[storedRequest]] = await connection.execute(
-      `SELECT ChildFirstName, ChildLastName, DateOfBirth, PrimaryFirstName, PrimaryLastName, RequestType, Status
+      `SELECT ChildFirstName, ChildLastName, DATE_FORMAT(DateOfBirth, '%Y-%m-%d') AS DateOfBirth,
+              PrimaryFirstName, PrimaryLastName, RequestType, Status, AdditionalCaretakers
        FROM CHILD_ENROLLMENT_REQUEST
        WHERE ChildFirstName = ? AND ChildLastName = ? AND CreatedOn = ? FOR UPDATE`,
       [request.firstName, request.lastName, request.createdOn]);
@@ -298,14 +326,23 @@ export async function processChildEnrollmentRequest(request, status) {
     if (storedRequest.Status !== 'Pending') throw httpError(409, 'Child request has already been reviewed');
 
     if (status === 'Approved' && storedRequest.RequestType === 'New') {
-      const [[existingChild]] = await connection.execute(
-        'SELECT FirstName FROM CHILD WHERE FirstName = ? AND LastName = ? FOR UPDATE',
-        [storedRequest.ChildFirstName, storedRequest.ChildLastName]);
-      if (existingChild) {
+      const [[primary]] = await connection.execute(
+        `SELECT cp.Username, TIMESTAMPDIFF(YEAR, ?, CURRENT_DATE) AS ChildAge
+         FROM CARETAKER_PROFILE cp JOIN USER_ACCOUNT a ON a.Username = cp.Username
+         WHERE cp.FirstName = ? AND cp.LastName = ? AND cp.IsArchived = FALSE
+           AND a.IsArchived = FALSE AND a.Role = 'Caretaker' FOR UPDATE`,
+        [storedRequest.DateOfBirth, storedRequest.PrimaryFirstName, storedRequest.PrimaryLastName]);
+      if (!primary) throw httpError(409, 'The primary caretaker is no longer active.');
+      if (primary.ChildAge < 2 || primary.ChildAge >= 6) {
+        throw httpError(409, 'This child must be two through five years old when staff approve admission.');
+      }
+      const returningChild = await lockEnrollmentIdentity(connection, storedRequest.ChildFirstName, storedRequest.ChildLastName,
+        storedRequest.DateOfBirth, storedRequest.PrimaryFirstName, storedRequest.PrimaryLastName);
+      if (returningChild) {
         await connection.execute(
-          `UPDATE CHILD SET DateOfBirth = ?, IsArchived = FALSE, EnrolledOn = NOW(), WithdrawnOn = NULL
-           WHERE FirstName = ? AND LastName = ?`,
-          [storedRequest.DateOfBirth, storedRequest.ChildFirstName, storedRequest.ChildLastName]);
+          `UPDATE CHILD SET IsArchived = FALSE, EnrolledOn = NOW(), WithdrawnOn = NULL
+           WHERE FirstName = ? AND LastName = ? AND IsArchived = TRUE`,
+          [storedRequest.ChildFirstName, storedRequest.ChildLastName]);
       } else {
         await connection.execute(
           `INSERT INTO CHILD (FirstName, LastName, DateOfBirth, IsArchived, EnrolledOn)
@@ -320,7 +357,17 @@ export async function processChildEnrollmentRequest(request, status) {
          ON DUPLICATE KEY UPDATE IsPrimaryCaretaker = TRUE, IsArchived = FALSE, ArchivedOn = NULL`,
         [storedRequest.ChildFirstName, storedRequest.ChildLastName,
           storedRequest.PrimaryFirstName, storedRequest.PrimaryLastName]);
+      for (const person of storedRequest.AdditionalCaretakers || []) {
+        await linkSecondaryCaretaker(connection, primary.Username, storedRequest.ChildFirstName,
+          storedRequest.ChildLastName, person);
+      }
     } else if (status === 'Approved' && storedRequest.RequestType === 'Remove') {
+      const childKey = [storedRequest.ChildFirstName, storedRequest.ChildLastName];
+      await connection.execute('SELECT FirstName FROM CHILD WHERE FirstName = ? AND LastName = ? FOR UPDATE', childKey);
+      const [[openVisit]] = await connection.execute(
+        'SELECT DroppedOffAt FROM ATTENDANCE WHERE ChildFirstName = ? AND ChildLastName = ? AND PickedUpAt IS NULL LIMIT 1 FOR UPDATE',
+        childKey);
+      if (openVisit) throw httpError(409, 'Record pickup before approving withdrawal for this child.');
       const [archiveResult] = await connection.execute(
         `UPDATE CHILD SET IsArchived = TRUE, WithdrawnOn = NOW()
          WHERE FirstName = ? AND LastName = ? AND IsArchived = FALSE`,

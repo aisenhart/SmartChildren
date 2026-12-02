@@ -1,66 +1,71 @@
 import * as AccountService from '../services/AccountService.js';
 import * as ChildEnrollmentService from '../services/ChildEnrollmentService.js';
 
-const SESSION_COOKIE = 'smart_children_session';
+const SESSION_COOKIE = 'smart_children_verified_session';
+const CHALLENGE_COOKIE = 'smart_children_challenge';
 const SESSION_MAX_AGE_SECONDS = 8 * 60 * 60;
 
-function makeSessionCookie(value, maxAge) {
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  return `${SESSION_COOKIE}=${value}; Max-Age=${maxAge}; HttpOnly; SameSite=Strict; Path=/api${secure}`;
+function makeCookie(req, name, value, maxAge) {
+  const secure = req.secure || process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  return `${name}=${value}; Max-Age=${maxAge}; HttpOnly; SameSite=Strict; Path=/api${secure}`;
 }
 
-function readSessionToken(req) {
+function readCookie(req, cookieName) {
   const cookies = req.get('cookie') || '';
   for (const cookie of cookies.split(';')) {
     const [name, ...value] = cookie.trim().split('=');
-    if (name === SESSION_COOKIE) return value.join('=');
+    if (name === cookieName) return value.join('=');
   }
   return null;
 }
 
 export async function login(req, res) {
-  const { sessionToken, ...user } = await AccountService.login(req.body?.username, req.body?.password);
-  res.setHeader('Set-Cookie', makeSessionCookie(sessionToken, SESSION_MAX_AGE_SECONDS));
+  const token = await AccountService.login(req.body?.username, req.body?.password);
+  await AccountService.logout(readCookie(req, SESSION_COOKIE), readCookie(req, CHALLENGE_COOKIE));
+  res.setHeader('Set-Cookie', [makeCookie(req, CHALLENGE_COOKIE, token, 300), makeCookie(req, SESSION_COOKIE, '', 0)]);
+  res.status(202).json({ verificationRequired: true });
+}
+
+export async function verifyCode(req, res) {
+  const { sessionToken, user } = await AccountService.verifyCode(readCookie(req, CHALLENGE_COOKIE), req.body?.code);
+  res.setHeader('Set-Cookie', [makeCookie(req, SESSION_COOKIE, sessionToken, SESSION_MAX_AGE_SECONDS), makeCookie(req, CHALLENGE_COOKIE, '', 0)]);
   res.json(user);
 }
 
+export async function resendCode(req, res) {
+  const token = readCookie(req, CHALLENGE_COOKIE);
+  await AccountService.resendCode(token);
+  res.setHeader('Set-Cookie', makeCookie(req, CHALLENGE_COOKIE, token, 300));
+  res.status(204).end();
+}
+
 export async function logout(req, res) {
-  const sessionToken = readSessionToken(req);
   try {
-    if (sessionToken) await AccountService.logout(sessionToken);
+    await AccountService.logout(readCookie(req, SESSION_COOKIE), readCookie(req, CHALLENGE_COOKIE));
   } finally {
-    res.setHeader('Set-Cookie', makeSessionCookie('', 0));
+    res.setHeader('Set-Cookie', [makeCookie(req, SESSION_COOKIE, '', 0), makeCookie(req, CHALLENGE_COOKIE, '', 0)]);
   }
   res.status(204).end();
 }
 
 export async function getCurrentSession(req, res) {
-  res.json(await AccountService.getCurrentSession(readSessionToken(req)));
+  res.json(await AccountService.getCurrentSession(readCookie(req, SESSION_COOKIE)));
 }
 
 export async function changePassword(req, res) {
   const result = await AccountService.changePassword(
-    req.body?.username,
+    readCookie(req, SESSION_COOKIE),
     req.body?.currentPassword,
     req.body?.newPassword,
   );
   res.json(result);
 }
 
-//admin calls
-export async function requireAdministrator(req, _res, next) {
-  try {
-    await AccountService.requireAdministrator(readSessionToken(req));
-    next();
-  } catch (error) {
-    next(error);
-  }
-}
-
 function requireRoles(...roles) {
   return async (req, _res, next) => {
     try {
-      const user = await AccountService.getCurrentSession(readSessionToken(req));
+      const user = await AccountService.getCurrentSession(readCookie(req, SESSION_COOKIE));
+      if (user.mustChangePassword) throw AccountService.httpError(403, 'Change your temporary password to continue');
       if (!roles.includes(user.role)) {
         const roleName = roles.length === 1 ? roles[0] : 'staff';
         throw AccountService.httpError(403, `${roleName} access is required`);
@@ -73,22 +78,26 @@ function requireRoles(...roles) {
   };
 }
 
+export const requireAdministrator = requireRoles('Administrator');
 export const requireCaretaker = requireRoles('Caretaker');
-export const requireStaff = requireRoles('Staff', 'Administrator');
+export const requireStaff = requireRoles('Staff');
+export const requireMember = requireRoles('Caretaker', 'Staff');
 
 export async function createAccountRequest(req, res) {
   await AccountService.createAccountRequest(req.body);
   res.status(201).end();
 }
 
-export async function getAccountRequestsQueue(_req, res) {
-  res.json(await AccountService.getAccountRequestsQueue());
+export async function getAccountRequestsQueue(req, res) {
+  res.json(await AccountService.getAccountRequestsQueue(req.query.type));
 }
 
 export async function approveUserAccountRequest(req, res) {
   const result = await AccountService.approveUserAccountRequest(
     req.body?.firstName,
     req.body?.lastName,
+    req.body?.createdOn,
+    req.body?.type,
   );
   res.json(result);
 }
@@ -97,7 +106,19 @@ export async function rejectUserAccountRequest(req, res) {
   await AccountService.rejectUserAccountRequest(
     req.body?.firstName,
     req.body?.lastName,
+    req.body?.createdOn,
+    req.body?.type,
   );
+  res.status(204).end();
+}
+
+export async function requestOwnRemoval(req, res) {
+  await AccountService.requestAccountRemoval(req.user.username);
+  res.status(204).end();
+}
+
+export async function requestUserRemoval(req, res) {
+  await AccountService.requestAccountRemoval(req.params.username);
   res.status(204).end();
 }
 
@@ -111,6 +132,7 @@ export async function updateUserProfile(req, res) {
     req.params.username,
     req.body?.phone,
     req.body?.mailingAddress,
+    req.body?.email,
   );
   res.status(204).end();
 }

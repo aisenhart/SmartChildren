@@ -25,10 +25,10 @@ export function formatTime(value, day) {
 
 export function authorizedCaretakers(child) {
   return [
-    {
+    ...(child.primaryCaretaker ? [{
       ...child.primaryCaretaker,
       relationship: "Primary caretaker",
-    },
+    }] : []),
     ...child.additionalCaretakers,
   ];
 }

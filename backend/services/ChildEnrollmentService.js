@@ -1,4 +1,6 @@
 import * as children from '../repositories/DBInterfaceChildren.js';
+import { getChildAttendance } from '../repositories/DBInterfaceAttendance.js';
+import { normalizeName } from './childName.js';
 
 function httpError(status, message) {
   return Object.assign(new Error(message), { status });
@@ -6,15 +8,6 @@ function httpError(status, message) {
 
 function cleanText(value) {
   return typeof value === 'string' ? value.trim() : '';
-}
-
-function normalizeName(value, field) {
-  const name = cleanText(value);
-  const letters = (name.match(/\p{L}/gu) || []).length;
-  if (name.length > 50 || letters < 2 || !/^[\p{L}\p{M}' -]+$/u.test(name)) {
-    throw httpError(400, `${field} must contain at least two letters and use only letters, spaces, apostrophes, or hyphens`);
-  }
-  return name;
 }
 
 function normalizeNameFilter(value, field) {
@@ -43,7 +36,7 @@ function normalizeDateOfBirth(value) {
   return date;
 }
 
-function mapChildRows(rows) {
+export function mapChildRows(rows) {
   if (!rows.length) return null;
   const first = rows[0];
   const caretakers = rows
@@ -64,11 +57,11 @@ function mapChildRows(rows) {
     lastName: first.LastName,
     dateOfBirth: first.DateOfBirth,
     isArchived: !!first.IsArchived,
+    hasPendingRemoval: !!first.HasPendingRemoval,
     primaryCaretaker,
     primaryCaretakerId: primaryCaretaker?.username || '',
     additionalCaretakers: caretakers.filter((caretaker) => !caretaker.isPrimaryCaretaker),
     attendanceRecords: [],
-    paymentInfo: { dueOn: '', amountDue: 0, paidOn: '', amountPaid: 0, balanceToBePaid: 0, paymentHistory: [] },
   };
 }
 
@@ -97,12 +90,10 @@ export async function getChild(actorUsername, childFirstNameInput, childLastName
   if (!await children.hasPrimaryCaretakerAccess(actorUsername, firstName, lastName)) {
     throw httpError(403, 'Only the primary caretaker can view this child');
   }
-  return mapChildRows(rows);
+  return { ...mapChildRows(rows), attendanceRecords: await getChildAttendance(firstName, lastName, actorUsername) };
 }
 
-export async function addAuthorizedCaretaker(actorUsername, childFirstNameInput, childLastNameInput, caretakerInput) {
-  const firstName = normalizeName(childFirstNameInput, 'First name');
-  const lastName = normalizeName(childLastNameInput, 'Last name');
+function normalizeCaretaker(caretakerInput) {
   if (!caretakerInput || typeof caretakerInput !== 'object' || Array.isArray(caretakerInput)) {
     throw httpError(400, 'Caretaker profile is required');
   }
@@ -120,14 +111,19 @@ export async function addAuthorizedCaretaker(actorUsername, childFirstNameInput,
       !/^[\p{L}\p{M}\d .,#'/-]+$/u.test(mailingAddress)) {
     throw httpError(400, 'Enter a valid mailing address with a street number and street name, up to 255 characters');
   }
-  const caretaker = {
+  return {
     firstName: normalizeName(caretakerInput.firstName, 'Caretaker first name'),
     lastName: normalizeName(caretakerInput.lastName, 'Caretaker last name'),
     email,
     phone: phone.replace(/\D/g, ''),
     mailingAddress,
   };
-  return children.addChildCaretakerMapping(actorUsername, firstName, lastName, caretaker);
+}
+
+export async function addAuthorizedCaretaker(actorUsername, childFirstNameInput, childLastNameInput, caretakerInput) {
+  const firstName = normalizeName(childFirstNameInput, 'First name');
+  const lastName = normalizeName(childLastNameInput, 'Last name');
+  return children.addChildCaretakerMapping(actorUsername, firstName, lastName, normalizeCaretaker(caretakerInput));
 }
 
 export async function removeAuthorizedCaretaker(actorUsername, childFirstNameInput, childLastNameInput, caretakerFirstNameInput, caretakerLastNameInput) {
@@ -147,6 +143,19 @@ export async function createChildEnrollmentRequest(requestData, actorUsername) {
   const dateOfBirth = normalizeDateOfBirth(requestData.dateOfBirth);
   const primary = await children.getActiveCaretakerProfile(actorUsername);
   if (!primary) throw httpError(403, 'An active caretaker account is required');
+  const contacts = requestData.additionalCaretakers === undefined ? [] : requestData.additionalCaretakers;
+  if (!Array.isArray(contacts)) throw httpError(400, 'Additional caretakers must be a list');
+  const additionalCaretakers = contacts.map(normalizeCaretaker);
+  const nameKey = (first, last) => JSON.stringify([first.toLowerCase(), last.toLowerCase()]);
+  const names = new Set([nameKey(primary.FirstName, primary.LastName)]);
+  const emails = new Set([primary.Email.toLowerCase()]);
+  for (const person of additionalCaretakers) {
+    const key = nameKey(person.firstName, person.lastName);
+    const email = person.email.toLowerCase();
+    if (names.has(key) || emails.has(email)) throw httpError(400, 'Each caretaker may appear only once');
+    names.add(key);
+    emails.add(email);
+  }
 
   try {
     const request = await children.addChildEnrollmentRequest({
@@ -154,6 +163,7 @@ export async function createChildEnrollmentRequest(requestData, actorUsername) {
       lastName,
       dateOfBirth,
       primaryCaretaker: { firstName: primary.FirstName, lastName: primary.LastName },
+      additionalCaretakers,
     });
     return {
       requestId: JSON.stringify([firstName, lastName, request.createdOn]),
@@ -200,7 +210,13 @@ export async function getChildRequestsQueue() {
         status: row.Status,
         primaryCaretaker,
         requestCreatedBy: primaryCaretaker,
-        additionalCaretakers: [],
+        additionalCaretakers: row.RequestType === 'New' ? (row.AdditionalCaretakers || []) : [],
+      });
+    }
+    if (row.RequestType === 'Remove' && row.SecondaryFirstName) {
+      requests.get(requestId).additionalCaretakers.push({
+        firstName: row.SecondaryFirstName, lastName: row.SecondaryLastName, email: row.SecondaryEmail,
+        phone: row.SecondaryPhone, mailingAddress: row.SecondaryAddress,
       });
     }
   }

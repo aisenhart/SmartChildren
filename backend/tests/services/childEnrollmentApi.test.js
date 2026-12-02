@@ -24,6 +24,8 @@ test('caretaker child lookup and request endpoints enforce ownership', async (t)
   const sessionToken = crypto.randomBytes(32).toString('base64url');
   let sessionRole = 'Caretaker';
   let primaryAccess = true;
+  const pickup = { firstName: 'Robin', lastName: 'Rivera', email: 'robin@example.com',
+    phone: '4695550107', mailingAddress: '15 Oak St, Dallas, TX 75201' };
   const queries = [];
   const transactionQueries = [];
   const childRows = [
@@ -57,6 +59,11 @@ test('caretaker child lookup and request endpoints enforce ownership', async (t)
       }]];
     }
     if (sql.includes('SELECT 1 AS HasAccess')) return [[primaryAccess ? { HasAccess: 1 } : undefined].filter(Boolean)];
+    if (sql.includes('FROM ATTENDANCE a JOIN CHILD ch')) {
+      assert.deepEqual(params, ['Leo', 'Rivera', 'jrivera44']);
+      return [[{ droppedOffAt: '2026-10-14T08:00:00', pickedUpAt: null,
+        DropoffCaretakerFirstName: 'Jordan', DropoffCaretakerLastName: 'Rivera' }]];
+    }
     if (sql.includes('FROM CHILD ch')) {
       if (sql.includes('ch.FirstName = ? AND ch.LastName = ?')) return [[...childRows]];
       assert.match(sql, /IsPrimaryCaretaker = TRUE/);
@@ -68,7 +75,7 @@ test('caretaker child lookup and request endpoints enforce ownership', async (t)
       return [[{
         ChildFirstName: 'Milo', ChildLastName: 'Jordan',
         DateOfBirth: '2023-02-01', PrimaryFirstName: 'Jordan', PrimaryLastName: 'Rivera',
-        RequestType: 'New', Status: 'Pending', CreatedOn: '2026-11-29 12:00:00',
+        RequestType: 'New', Status: 'Pending', CreatedOn: '2026-11-29 12:00:00', AdditionalCaretakers: [pickup],
         Email: 'jordan@example.com', Phone: '4695550102', MailingAddress: '123 Main Street',
       }]];
     }
@@ -91,7 +98,8 @@ test('caretaker child lookup and request endpoints enforce ownership', async (t)
       if (sql.startsWith('SELECT cc.CaretakerFirstName')) {
         return [[{ CaretakerFirstName: 'Casey', CaretakerLastName: 'Patel' }]];
       }
-      if (sql.startsWith('SELECT IsArchived FROM CHILD')) return [[]];
+      if (sql.startsWith('SELECT cp.Username, TIMESTAMPDIFF')) return [[{ Username: 'jrivera44', ChildAge: 3 }]];
+      if (sql.startsWith('SELECT IsArchived, DateOfBirth = ?')) return [[]];
       if (sql.includes('SELECT CreatedOn FROM CHILD_ENROLLMENT_REQUEST') && sql.includes("RequestType = 'New'")) {
         return [[]];
       }
@@ -110,11 +118,11 @@ test('caretaker child lookup and request endpoints enforce ownership', async (t)
       if (sql.includes("SELECT DATE_FORMAT(CreatedOn") && sql.includes("RequestType = 'Remove'")) {
         return [[{ CreatedOn: '2026-11-29 12:00:00' }]];
       }
-      if (sql.startsWith('SELECT ChildFirstName, ChildLastName, DateOfBirth')) {
+      if (sql.startsWith('SELECT ChildFirstName, ChildLastName, DATE_FORMAT(DateOfBirth')) {
         return [[{
           ChildFirstName: 'Milo', ChildLastName: 'Jordan', DateOfBirth: '2023-02-01',
           PrimaryFirstName: 'Jordan', PrimaryLastName: 'Rivera',
-          RequestType: 'New', Status: 'Pending',
+          RequestType: 'New', Status: 'Pending', AdditionalCaretakers: [pickup],
         }]];
       }
       if (sql.startsWith('SELECT FirstName FROM CHILD')) return [[]];
@@ -127,7 +135,7 @@ test('caretaker child lookup and request endpoints enforce ownership', async (t)
     const response = await fetch(`${baseUrl}${path}`, {
       method,
       headers: {
-        Cookie: `smart_children_session=${sessionToken}`,
+        Cookie: `smart_children_verified_session=${sessionToken}`,
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -159,6 +167,7 @@ test('caretaker child lookup and request endpoints enforce ownership', async (t)
     assert.equal(profile.status, 200);
     assert.equal(profile.body.firstName, 'Leo');
     assert.equal(profile.body.additionalCaretakers[0].email, 'casey@example.com');
+    assert.equal(profile.body.attendanceRecords[0].droppedOffBy.firstName, 'Jordan');
   });
 
   await t.test('adds a secondary caretaker without requiring a user account', async () => {
@@ -215,13 +224,13 @@ test('caretaker child lookup and request endpoints enforce ownership', async (t)
     const result = await request('POST', '/caretaker/children/enrollment-requests', {
       firstName: 'Milo',
       lastName: 'Jordan',
-      dateOfBirth: '2023-02-01',
+      dateOfBirth: '2023-02-01', additionalCaretakers: [pickup],
     });
     const requestId = JSON.stringify(['Milo', 'Jordan', '2026-11-29 12:00:00']);
     assert.deepEqual(result, { status: 201, body: { requestId } });
     const insertRequest = transactionQueries.find(({ sql }) => sql.startsWith('INSERT INTO CHILD_ENROLLMENT_REQUEST'));
     assert.match(insertRequest.sql, /'New'/);
-    assert.deepEqual(insertRequest.params, ['Milo', 'Jordan', '2023-02-01', 'Jordan', 'Rivera']);
+    assert.deepEqual(insertRequest.params, ['Milo', 'Jordan', '2023-02-01', 'Jordan', 'Rivera', JSON.stringify([pickup])]);
     assert.equal(transactionQueries.some(({ sql }) => sql.startsWith('INSERT INTO CHILD ')), false);
     assert.equal(transactionQueries.some(({ sql }) => sql.startsWith('INSERT INTO CHILD_ENROLLMENT_REQUEST_CARETAKER')), false);
   });
@@ -245,10 +254,12 @@ test('caretaker child lookup and request endpoints enforce ownership', async (t)
     assert.equal(queue.body[0].requestId, requestId);
     assert.equal(queue.body[0].primaryCaretaker.email, 'jordan@example.com');
     assert.equal(queue.body[0].requestCreatedBy.email, 'jordan@example.com');
+    assert.deepEqual(queue.body[0].additionalCaretakers, [pickup]);
 
     const approved = await request('PATCH', `/staff/child-requests/${encodeURIComponent(requestId)}`, { status: 'Approved' }, 'Staff');
     assert.deepEqual(approved, { status: 200, body: { requestId, status: 'Approved' } });
     assert.ok(transactionQueries.some(({ sql }) => sql.startsWith('INSERT INTO CHILD ')));
+    assert.ok(transactionQueries.some(({ sql, params }) => sql.startsWith('INSERT INTO CHILD_CARETAKER') && params.includes('Robin')));
     assert.ok(transactionQueries.some(({ sql }) => sql.startsWith('INSERT INTO CHILD_CARETAKER')));
     assert.ok(transactionQueries.some(({ sql, params }) =>
       sql.startsWith('UPDATE CHILD_ENROLLMENT_REQUEST SET Status') && params[0] === 'Approved'));

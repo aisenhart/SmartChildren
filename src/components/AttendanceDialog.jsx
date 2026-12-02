@@ -7,6 +7,7 @@ export default function AttendanceDialog({ child, action, date, onRecord, onClos
   const selectRef = useRef(null);
   const [caretakerName, setCaretakerName] = useState("");
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
   const caretakers = authorizedCaretakers(child);
   const name = `${child.firstName} ${child.lastName}`;
   const verb = action === "in" ? "Check in" : "Check out";
@@ -36,25 +37,29 @@ export default function AttendanceDialog({ child, action, date, onRecord, onClos
     }
   }
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
+    if (saving) return;
     if (!caretakerName) {
       setError("Select an authorized caretaker.");
       selectRef.current?.focus();
       return;
     }
-    const caretaker = caretakers.find((person) => `${person.firstName} ${person.lastName}` === caretakerName);
+    const caretaker = caretakers.find((person) => JSON.stringify([person.firstName, person.lastName]) === caretakerName);
     try {
-      onRecord({
-        childId: child.childId,
-        caretaker,
+      setSaving(true);
+      await onRecord({
+        child,
+        caretaker: { firstName: caretaker.firstName, lastName: caretaker.lastName },
         action,
         date,
+        expectedDropoff: child.attendanceRecords.at(-1)?.droppedOffAt ?? null,
       });
       onSuccess(`${name} was checked ${action === "in" ? "in" : "out"} successfully.`);
       onClose();
     } catch (saveError) {
       setError(saveError.message);
+      setSaving(false);
     }
   }
 
@@ -65,7 +70,7 @@ export default function AttendanceDialog({ child, action, date, onRecord, onClos
       aria-labelledby="attendance-dialog-title"
       aria-describedby="attendance-dialog-description"
       onKeyDown={keepFocusInside}
-      onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onCancel={(event) => { event.preventDefault(); if (!saving) onClose(); }}
     >
       <form onSubmit={submit} noValidate>
         <h2 id="attendance-dialog-title">{verb} {name}</h2>
@@ -80,6 +85,7 @@ export default function AttendanceDialog({ child, action, date, onRecord, onClos
           id="attendance-caretaker"
           autoFocus
           required
+          disabled={saving}
           value={caretakerName}
           onChange={(event) => { setCaretakerName(event.target.value); setError(""); }}
           aria-invalid={Boolean(error && !caretakerName)}
@@ -87,15 +93,15 @@ export default function AttendanceDialog({ child, action, date, onRecord, onClos
         >
           <option value="">Select a caretaker</option>
           {caretakers.map((person) => (
-            <option key={`${person.firstName} ${person.lastName}`} value={`${person.firstName} ${person.lastName}`}>
+            <option key={JSON.stringify([person.firstName, person.lastName])} value={JSON.stringify([person.firstName, person.lastName])}>
               {person.firstName} {person.lastName}{person.relationship ? ` — ${person.relationship}` : ""}
             </option>
           ))}
         </select>
         {error && <p id="attendance-dialog-error" className={styles.error} role="alert">{error}</p>}
         <div className={styles.actions}>
-          <button type="button" onClick={onClose}>Cancel</button>
-          <button type="submit" className={styles.confirm}>{verb}</button>
+          <button type="button" onClick={onClose} disabled={saving}>Cancel</button>
+          <button type="submit" className={styles.confirm} disabled={saving}>{saving ? "Saving…" : verb}</button>
         </div>
       </form>
     </dialog>

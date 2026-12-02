@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import AdminPortal from "./layouts/AdminPortal";
 import CaretakerPortal from "./layouts/CaretakerPortal";
 import StaffPortal from "./layouts/StaffPortal";
+import ChangePasswordModal from "./components/ChangePasswordModal";
 import LoginPage from "./pages/LoginPage";
 import { apiRequest } from "./helpers/api";
 
@@ -42,7 +43,6 @@ function App() {
     await apiRequest("/api/auth/change-password", {
       method: "POST",
       body: {
-        username: currentUser.username,
         currentPassword,
         newPassword,
       },
@@ -71,6 +71,10 @@ function App() {
   }
 
   if (isLoadingSession) return <p role="status">Checking your session...</p>;
+
+  if (currentUser?.mustChangePassword) {
+    return <ChangePasswordModal isOpen isRequired onChangePassword={handlePasswordChange} />;
+  }
 
   return (
     <Routes>

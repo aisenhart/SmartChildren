@@ -40,17 +40,69 @@
   gap: 4px;
 }
 
-.requestId {
-  max-width: 130px;
-  overflow-wrap: anywhere;
-}
-
 .table tbody tr:last-child td {
   border-bottom: none;
 }
 
 .table tbody tr:hover {
   background-color: #f8fafc;
+}
+
+.accountPanel {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
+.accountTableScroll { overflow-x: auto; }
+.accountTable { min-width: 650px; text-align: left; }
+.accountTable td { font-variant-numeric: tabular-nums; }
+.accountTable .actionGroup { flex-wrap: nowrap; }
+.accountName {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #2d2825;
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.accountName:hover { color: #974332; text-decoration: underline; background: transparent; }
+.chevron {
+  flex: 0 0 7px;
+  width: 7px;
+  height: 7px;
+  border: solid #974332;
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+.accountName[aria-expanded="true"] .chevron { transform: rotate(45deg); }
+.accountEmail { display: block; margin-left: 17px; color: #655e58; overflow-wrap: anywhere; }
+.accountTable .requestDetails { overflow-wrap: anywhere; }
+.mobileLabel { display: none; }
+
+@media (max-width: 680px) {
+  .accountTable { min-width: 0; }
+  .accountTable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .accountTable tbody { display: block; }
+  .accountRow { display: grid; gap: 8px; padding: 12px 16px; border-bottom: 1px solid #e2e8f0; }
+  .accountRow td { display: block; min-width: 0; padding: 0; border: 0; }
+  .accountRow td:last-child { padding-top: 6px; }
+  .accountName { min-height: 40px; }
+  .mobileLabel { display: inline-block; width: 6rem; color: #655e58; }
+  .accountTable .detailsRow, .accountTable .detailsRow td { display: block; }
+  .accountTable .detailsRow td { padding: 16px; }
 }
 
 /* Buttons */

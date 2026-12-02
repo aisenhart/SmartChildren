@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { once } from 'node:events';
 import test from 'node:test';
-import bcrypt from 'bcrypt';
 import express from 'express';
 import { pool } from '../../db.js';
 import routes from '../../routes/index.js';
@@ -23,7 +22,7 @@ test('account request and administrator endpoints', async (t) => {
 
   const baseUrl = `http://127.0.0.1:${server.address().port}/api`;
   const sessionToken = crypto.randomBytes(32).toString('base64url');
-  const sessionCookie = `smart_children_session=${sessionToken}`;
+  const sessionCookie = `smart_children_verified_session=${sessionToken}`;
   let sessionRole;
   let queryHandler;
   let transactionHandler;
@@ -32,8 +31,8 @@ test('account request and administrator endpoints', async (t) => {
 
   t.mock.method(pool, 'execute', async (sql, params = []) => {
     queries.push({ sql, params });
-    if (sql.includes('FROM USER_SESSION s')) {
-      return [[sessionRole ? { Role: sessionRole } : undefined].filter(Boolean)];
+    if (sql.includes('FROM USER_SESSION us')) {
+      return [[sessionRole ? { Username: 'signed-in-account', Role: sessionRole } : undefined].filter(Boolean)];
     }
     if (queryHandler) return queryHandler(sql, params);
     throw new Error(`Unexpected SQL: ${sql}`);
@@ -98,28 +97,54 @@ test('account request and administrator endpoints', async (t) => {
     assert.equal((await request('GET', '/admin/account-requests', undefined, true)).status, 403);
 
     sessionRole = 'Administrator';
-    queryHandler = (sql) => {
+    queryHandler = (sql, params) => {
       assert.match(sql, /FROM USER_ACCOUNT_REQUEST/);
+      assert.deepEqual(params, ['New']);
       return [[{
         FirstName: 'Mary', LastName: 'Pepper', Phone: '4695550102',
         MailingAddress: '123 Main Street, Dallas, TX 75201', Email: 'mary@example.com',
-        RequestType: 'New', RequestedRole: 'Caretaker', CreatedOn: new Date('2026-11-29T12:00:00Z'), Status: 'Pending',
+        RequestType: 'New', RequestedRole: 'Caretaker', CreatedOn: new Date('2026-11-29T12:00:00Z'), RequestTimestamp: '2026-11-29 12:00:00', Status: 'Pending',
       }]];
     };
     const result = await request('GET', '/admin/account-requests', undefined, true);
     assert.equal(result.status, 200);
     assert.deepEqual(result.body[0], {
-      requestId: `Mary-Pepper-${new Date('2026-11-29T12:00:00Z').getTime()}`,
+      requestId: encodeURIComponent(JSON.stringify(['Mary', 'Pepper', '2026-11-29 12:00:00'])), createdOn: '2026-11-29 12:00:00',
       firstName: 'Mary', lastName: 'Pepper', phone: '4695550102',
       mailingAddress: '123 Main Street, Dallas, TX 75201', email: 'mary@example.com',
       requestedRole: 'Caretaker', requestDate: '2026-11-29T12:00:00.000Z', type: 'New', status: 'Pending',
     });
   });
 
-  await t.test('approves one request transactionally and returns generated credentials', async () => {
+  await t.test('lists both pending account types together and requires a specific type for decisions', async () => {
+    sessionRole = 'Administrator';
+    const times = ['2026-11-29 12:00:00', '2026-11-29 13:00:00'];
+    queryHandler = (sql, params) => {
+      assert.match(sql, /WHERE Status = 'Pending' AND RequestType IN \('New', 'Remove'\)/);
+      assert.match(sql, /ORDER BY CreatedOn ASC, FirstName ASC, LastName ASC/);
+      assert.deepEqual(params, []);
+      return [['New', 'Remove'].map((type, i) => ({
+        FirstName: 'Mary', LastName: 'Pepper', RequestType: type, RequestTimestamp: times[i], Status: 'Pending',
+      }))];
+    };
+    const path = '/admin/account-requests';
+    const result = await request('GET', path + '?type=All', undefined, true);
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.body.map(row => row.type), ['New', 'Remove']);
+    assert.notEqual(result.body[0].requestId, result.body[1].requestId);
+    assert.equal((await request('GET', path + '?type=unknown', undefined, true)).status, 400);
+    const body = { firstName: 'Mary', lastName: 'Pepper', createdOn: times[0], type: 'All' };
+    for (const action of ['approve', 'reject']) {
+      assert.equal((await request('POST', path + '/' + action, body, true)).status, 400);
+    }
+  });
+
+  await t.test('an approved account can sign in with its temporary password from the backend console', async () => {
     sessionRole = 'Administrator';
     const createdOn = new Date('2026-11-29T12:00:00Z');
     let storedPasswordHash;
+    const printed = [];
+    t.mock.method(console, 'log', (message) => printed.push(message));
     transactionHandler = (sql, params) => {
       if (sql.includes('FROM USER_ACCOUNT_REQUEST')) {
         return [[{
@@ -129,6 +154,7 @@ test('account request and administrator endpoints', async (t) => {
         }]];
       }
       if (sql.startsWith('SELECT Username FROM USER_ACCOUNT')) return [[]];
+      if (sql.includes('FROM CARETAKER_PROFILE') && sql.includes('FOR UPDATE')) return [[]];
       if (sql.startsWith('INSERT INTO USER_LOGIN')) storedPasswordHash = params[1];
       return [{ affectedRows: 1 }];
     };
@@ -138,15 +164,67 @@ test('account request and administrator endpoints', async (t) => {
     }, true);
     assert.equal(result.status, 200);
     assert.match(result.body.username, /^mpepper\d{2}$/);
-    assert.ok(result.body.temporaryPassword);
-    assert.equal(await bcrypt.compare(result.body.temporaryPassword, storedPasswordHash), true);
+    assert.equal(result.body.temporaryPassword, undefined);
+    const prefix = `Smart Children temporary password for "${result.body.username}": `;
+    assert.equal(printed.length, 1);
+    assert.ok(printed[0].startsWith(prefix));
+    const password = printed[0].slice(prefix.length);
+    assert.ok(/^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])[A-Za-z0-9]+$/.test(password), 'Expected a letters-and-digits temporary password');
+    assert.ok(storedPasswordHash.startsWith('$2'));
     assert.ok(transactionQueries.some(({ sql }) => sql.includes("MustChangePassword) VALUES (?, ?, TRUE)")));
     assert.ok(transactionQueries.some(({ sql }) => sql.includes("SET Status = 'Approved'")));
+    queryHandler = (sql, params) => {
+      assert.match(sql, /JOIN USER_LOGIN/);
+      assert.deepEqual(params, [result.body.username]);
+      return [[{ Username: result.body.username, PasswordHash: storedPasswordHash, Email: result.body.email, MustChangePassword: true }]];
+    };
+    assert.deepEqual(await request('POST', '/auth/login', { username: result.body.username, password }), {
+      status: 202, body: { verificationRequired: true },
+    });
   });
 
-  await t.test('archives a non-admin user and revokes their sessions', async () => {
+  await t.test('reviews either same-name submission using its exact stored timestamp', async () => {
+    sessionRole = 'Administrator';
+    const submissions = ['2026-11-29 12:00:00', '2026-11-29 12:00:01'];
+    const contact = { FirstName: 'Mary', LastName: 'Pepper', Phone: '4695550102', RequestedRole: 'Staff' };
+    const pending = new Map(submissions.map((time, index) => [
+      time, { ...contact, CreatedOn: time, Email: `mary${index}@example.com` },
+    ]));
+    transactionHandler = (sql, params) => {
+      if (sql.includes('FROM USER_ACCOUNT_REQUEST')) {
+        assert.match(sql, /FOR UPDATE/);
+        assert.equal(params[2], 'New');
+        if (params.length === 3) return [[...pending.values()]];
+        assert.match(sql, /AND CreatedOn = \?/);
+        assert.deepEqual(params.slice(0, 2), ['Mary', 'Pepper']);
+        return [[pending.get(params[3])].filter(Boolean)];
+      }
+      if (sql.startsWith('SELECT Username FROM USER_ACCOUNT')) return [[]];
+      if (sql.includes('UPDATE USER_ACCOUNT_REQUEST')) {
+        assert.match(sql, /CreatedOn = \?/);
+        assert.ok(pending.delete(params.at(-1)));
+      }
+      return [{ affectedRows: 1 }];
+    };
+    const identity = { firstName: 'Mary', lastName: 'Pepper' };
+    const approve = '/admin/account-requests/approve';
+    const reject = '/admin/account-requests/reject';
+    assert.equal((await request('POST', reject, identity, true)).status, 409);
+    assert.equal((await request('POST', approve, { ...identity, createdOn: '2026-02-31 10:00:00' }, true)).status, 400);
+    const result = await request('POST', approve, { ...identity, createdOn: submissions[1] }, true);
+    assert.equal(result.status, 200);
+    assert.equal(result.body.email, 'mary1@example.com');
+    assert.equal((await request('POST', reject, { ...identity, createdOn: submissions[1] }, true)).status, 404);
+    assert.equal((await request('POST', reject, { ...identity, createdOn: submissions[0] }, true)).status, 204);
+    assert.equal(pending.size, 0);
+  });
+
+  await t.test('archives a reviewed non-admin user and revokes their sessions', async () => {
     sessionRole = 'Administrator';
     transactionHandler = (sql) => {
+      if (sql.includes('FROM USER_ACCOUNT_REQUEST')) return [[{
+        FirstName: 'Avery', LastName: 'Morgan', CreatedOn: '2026-11-29 14:01:00', Username: 'amorgan23',
+      }]];
       if (sql.startsWith('SELECT Role, IsArchived')) return [[{ Role: 'Staff', IsArchived: 0 }]];
       return [{ affectedRows: 1 }];
     };
@@ -181,11 +259,84 @@ test('account request and administrator endpoints', async (t) => {
     assert.deepEqual(queries.at(-1).params, ['%Jordan%', '%469555%']);
   });
 
+  await t.test('members queue their own removal and staff-only operations exclude administrators', async () => {
+    sessionRole = 'Staff';
+    let submitted = false;
+    transactionHandler = (sql, params) => {
+      if (sql.includes('FROM USER_ACCOUNT a')) {
+        assert.deepEqual(params, ['signed-in-account']);
+        return [[{ Username: 'signed-in-account', Role: 'Staff', IsArchived: 0, FirstName: 'Same', LastName: 'Name',
+          Email: 'staff@example.com', Phone: '2065550100', MailingAddress: null }]];
+      }
+      if (sql.includes('FROM USER_ACCOUNT_REQUEST')) return [submitted ? [{ CreatedOn: '2026-11-29 14:01:00' }] : []];
+      assert.match(sql, /INSERT INTO USER_ACCOUNT_REQUEST/);
+      assert.equal(params.at(-1), 'signed-in-account');
+      submitted = true;
+      return [{ affectedRows: 1 }];
+    };
+    assert.equal((await request('POST', '/account-removal-requests', { username: 'someone-else' }, true)).status, 204);
+    assert.ok(submitted);
+    assert.equal((await request('POST', '/account-removal-requests', {}, true)).status, 204);
+    sessionRole = 'Administrator';
+    assert.equal((await request('GET', '/staff/child-requests', undefined, true)).status, 403);
+  });
+
+  await t.test('separate removal queue blocks primary account archival and allows a rejection', async () => {
+    sessionRole = 'Administrator';
+    const createdOn = '2026-11-29 14:02:00';
+    const snapshot = { FirstName: 'Some', LastName: 'Parent', Username: 'parent42', CreatedOn: createdOn };
+    queryHandler = (sql, params) => {
+      assert.match(sql, /RequestType = \?/);
+      assert.deepEqual(params, ['Remove']);
+      return [[]];
+    };
+    assert.equal((await request('GET', '/admin/account-requests?type=Remove', undefined, true)).status, 200);
+    let rejected = false;
+    transactionHandler = (sql, params) => {
+      if (sql.includes('FROM USER_ACCOUNT_REQUEST')) {
+        assert.deepEqual(params, ['Some', 'Parent', 'Remove', createdOn]);
+        return [[snapshot]];
+      }
+      if (sql.includes('SELECT Role, IsArchived')) return [[{ Role: 'Caretaker', IsArchived: false }]];
+      if (sql.includes('COUNT(*) AS Count')) return [[{ Count: 1 }]];
+      assert.match(sql, /SET Status = 'Rejected'/);
+      rejected = true;
+      return [{ affectedRows: 1 }];
+    };
+    const body = { type: 'Remove', firstName: 'Some', lastName: 'Parent', createdOn };
+    assert.equal((await request('POST', '/admin/account-requests/approve', body, true)).status, 409);
+    assert.equal((await request('POST', '/admin/account-requests/reject', body, true)).status, 204);
+    assert.ok(rejected);
+  });
+
+  await t.test('supports administrator email and preserves omitted caretaker contact fields', async () => {
+    sessionRole = 'Administrator';
+    let role = 'Administrator';
+    let mirrored = false;
+    transactionHandler = (sql, params) => {
+      if (sql.includes('SELECT Role, IsArchived')) return [[{ Role: role, IsArchived: false, Email: 'old@example.com' }]];
+      if (sql.includes('UPDATE CARETAKER_PROFILE')) {
+        assert.deepEqual(params, [null, null, 'updated@example.com', 'parent']);
+        assert.match(sql, /MailingAddress = COALESCE/);
+        mirrored = true;
+      } else {
+        assert.match(sql, /UPDATE USER_ACCOUNT SET Email/);
+      }
+      return [{ affectedRows: 1 }];
+    };
+    const change = { email: 'updated@example.com' };
+    assert.equal((await request('PATCH', '/admin/accounts/admin/profile', change, true)).status, 204);
+    role = 'Caretaker';
+    assert.equal((await request('PATCH', '/admin/accounts/parent/profile', change, true)).status, 204);
+    assert.ok(mirrored);
+  });
+
   await t.test('loads the initial account list from its dedicated endpoint', async () => {
     sessionRole = 'Administrator';
     queryHandler = (sql, params) => {
       assert.match(sql, /UNION ALL/);
       assert.doesNotMatch(sql, /\) AS users\s+WHERE/);
+      assert.match(sql, /FROM USER_ACCOUNT a WHERE a.Role = 'Administrator'/);
       assert.deepEqual(params, []);
       return [[{
         Username: 'jrivera44', Role: 'Caretaker', Email: 'jordan@example.com', IsArchived: 0,
@@ -215,8 +366,9 @@ test('account request and administrator endpoints', async (t) => {
     }, true), { status: 204, body: null });
     assert.ok(transactionQueries.some(({ sql }) => sql.includes("SET Status = 'Rejected'")));
 
-    queryHandler = (sql, params) => {
-      if (params.length) assert.match(sql, /Username LIKE \?/);
+    queryHandler = (sql) => {
+      assert.match(sql, /LOCATE\(\?, Username\)/);
+      assert.match(sql, /LOCATE\(\?, CONCAT_WS\(' ', FirstName, LastName\)\)/);
       return [[{
         Username: 'jdoe42', Role: 'Staff', Email: 'john@example.com', IsArchived: 0,
         FirstName: 'John', LastName: 'Doe', Phone: '4695550102', MailingAddress: null,
@@ -226,12 +378,21 @@ test('account request and administrator endpoints', async (t) => {
     const searchResult = await request('GET', '/admin/accounts/search?q=jdoe', undefined, true);
     assert.equal(searchResult.status, 200);
     assert.equal(searchResult.body[0].username, 'jdoe42');
-    assert.deepEqual(queries.at(-1).params, ['%jdoe%', '%jdoe%', '%jdoe%', '%jdoe%', '%jdoe%']);
+    assert.deepEqual(queries.at(-1).params, ['jdoe', 'jdoe', 'jdoe', null]);
+    for (const [query, fullName, phone] of [
+      ['jdoe42', 'jdoe42', null],
+      ['John  Doe', 'John Doe', null],
+      ['(469) 555-0102', '(469) 555-0102', '4695550102'],
+    ]) {
+      const result = await request('GET', `/admin/accounts/search?q=${encodeURIComponent(query)}`, undefined, true);
+      assert.equal(result.status, 200);
+      assert.deepEqual(queries.at(-1).params, [query, fullName, query, phone]);
+    }
 
     const queryCount = queries.length;
     const emptySearchResult = await request('GET', '/admin/accounts/search', undefined, true);
     assert.equal(emptySearchResult.status, 400);
     assert.equal(queries.length, queryCount + 1);
-    assert.match(queries.at(-1).sql, /FROM USER_SESSION s/);
+    assert.match(queries.at(-1).sql, /FROM USER_SESSION us/);
   });
 });

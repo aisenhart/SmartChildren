@@ -1,4 +1,6 @@
 import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { apiRequest } from "../../helpers/api";
 import styles from "./CaretakerHomePage.module.css";
 
 export default function CaretakerHomePage({ currentUser, children = [] }) {
@@ -6,9 +8,16 @@ export default function CaretakerHomePage({ currentUser, children = [] }) {
   const myChildren = children.filter(
     (child) => !child.isArchived && child.primaryCaretakerId === currentUser?.id
   );
-  const openPaymentDues = myChildren.filter(
-    (child) => Number(child.paymentInfo?.balanceToBePaid || 0) > 0
-  ).length;
+  const [balances, setBalances] = useState(null);
+  const [billingError, setBillingError] = useState("");
+  useEffect(() => {
+    if (!isPrimaryCaretaker) return;
+    let active = true;
+    apiRequest("/api/caretaker/billing-summary")
+      .then((rows) => { if (active) setBalances(rows); })
+      .catch((error) => { if (active) setBillingError(error.message); });
+    return () => { active = false; };
+  }, [isPrimaryCaretaker, currentUser.username]);
 
   return (
     <div className={styles.page}>
@@ -37,8 +46,9 @@ export default function CaretakerHomePage({ currentUser, children = [] }) {
                 <span className="material-symbols-outlined">payments</span>
               </div>
               <div className={styles.metricContent}>
-                <span className={styles.metricLabel}>Open payment dues</span>
-                <span className={styles.metricValue}>{openPaymentDues}</span>
+                <span className={styles.metricLabel}>Children with a balance due</span>
+                {billingError ? <span role="alert">{billingError}</span> :
+                  <span className={styles.metricValue}>{balances ? balances.filter((row) => row.balanceToBePaid > 0).length : "…"}</span>}
               </div>
             </div>
           </section>

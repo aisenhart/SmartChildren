@@ -1,3 +1,4 @@
+import AttendancePagination from "./AttendancePagination";
 import styles from "./RequestTable.module.css";
 import { Fragment, useState } from "react";
 import { createPortal } from "react-dom";
@@ -12,6 +13,7 @@ export default function RequestTable({
   const [pendingAction, setPendingAction] = useState(null);
   const [expandedRows, setExpandedRows] = useState(new Set());
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [actionError, setActionError] = useState("");
 
   const totalItems = requests.length;
   const totalPages = Math.ceil(totalItems / pagesize) || 1;
@@ -37,23 +39,25 @@ export default function RequestTable({
 
   function handleActionClick(request, action) {
     if (!request || !action) return;
+    setActionError("");
     setPendingAction({ request, action });
   }
 
   async function handleConfirm() {
-    if (!pendingAction?.request || !pendingAction?.action) return;
+    if (!pendingAction?.request || !pendingAction?.action || isSubmitting) return;
 
     const { request, action } = pendingAction;
     setIsSubmitting(true);
+    setActionError("");
     try {
       if (action === "Approve") {
-        await onApprove?.(request);
+        await onApprove(request);
       } else if (action === "Reject") {
-        await onReject?.(request);
+        await onReject(request);
       }
       setPendingAction(null);
     } catch (error) {
-      alert(error.message);
+      setActionError(error.message || "Unable to process this request.");
     } finally {
       setIsSubmitting(false);
     }
@@ -63,189 +67,84 @@ export default function RequestTable({
     setPendingAction(null);
   }
 
-  function formatLocalDate(value) {
-  if (!value) return "";
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return String(value);
-
-  const year = String(date.getFullYear()).padStart(4, "0");
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
   const activeAction = pendingAction?.action || "";
   const activeRequest = pendingAction?.request;
 
   return (
-    <div className={styles.panel}>
-      <table className={styles.table} aria-label="Account requests">
-        <thead>
-          <tr>
-            <th scope="col">Details</th>
-            <th scope="col">Name</th>
-            <th scope="col">Email</th>
-            <th scope="col">Request Type</th>
-            <th scope="col">Requested Role</th>
-            <th scope="col">Request Date</th>
-            <th scope="col">Actions</th>
-          </tr>
-        </thead>
+    <div className={`${styles.panel} ${styles.accountPanel}`}>
+      <div className={styles.accountTableScroll}>
+        <table className={`${styles.table} ${styles.accountTable}`} aria-label="Account requests">
+          <thead>
+            <tr>
+              <th scope="col">Account</th>
+              <th scope="col">Request type</th>
+              <th scope="col">Role</th>
+              <th scope="col">Submitted</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {paginatedRequests.map((request) => {
+              const isExpanded = expandedRows.has(request.requestId);
+              const name = `${request.firstName} ${request.lastName}`;
+              const detailsId = `account-details-${request.requestId}`;
 
-        <tbody>
-          {paginatedRequests.map((request) => {
-            const isExpanded = expandedRows.has(request.requestId);
-
-            return (
-              <Fragment key={request.requestId}>
-                <tr>
-                  <td>
-                    <button
-                      type="button"
-                      className={styles.expandButton}
-                      onClick={() => toggleRow(request.requestId)}
-                      aria-expanded={isExpanded}
-                      aria-controls={isExpanded ? `account-details-${request.requestId}` : undefined}
-                      aria-label={`${
-                        isExpanded ? "Hide" : "Show"
-                      } details for ${request.firstName} ${request.lastName}`}
-                    >
-                      <span aria-hidden="true">{isExpanded ? "−" : "+"}</span>{" "}
-                      {isExpanded ? "Hide" : "Details"}
-                    </button>
-                  </td>
-
-                  <td>
-                    {request.firstName} {request.lastName}
-                  </td>
-
-                  <td>{request.email || "Not provided"}</td>
-
-                  <td>
-                    <span className={styles.typeCell}>
-                      {request.type === "New" && (
-                        <span
-                          className={`material-symbols-outlined ${styles.addIcon} ${styles.bgAdd}`}
-                          aria-hidden="true">
-                          person_add
-                        </span>
-                      )}
-
-                      {request.type === "Remove" && (
-                        <span
-                          className={`material-symbols-outlined ${styles.removeIcon} ${styles.bgRemove}`}
-                          aria-hidden="true">
-                          person_off
-                        </span>
-                      )}
-                      <span>{request.type === "New" ? "Add" : "Remove"}</span>
-                    </span>
-                  </td>
-                  <td>{request.requestedRole}</td>
-                  <td>{formatLocalDate(request.requestDate)}</td>
-                  <td>
-                    {request.status === "Pending" ? (
-                      <div className={styles.actionGroup}>
-                        <button
-                          type="button"
-                          className={styles.btnApprove}
-                          onClick={() =>
-                            handleActionClick(request, "Approve")
-                          }
-                        >
-                          Approve
-                        </button>
-
-                        <button
-                          type="button"
-                          className={styles.btnReject}
-                          onClick={() =>
-                            handleActionClick(request, "Reject")
-                          }
-                        >
-                          Reject
-                        </button>
-                      </div>
-                    ) : (
-                      <span
-                        className={`${styles.badge} ${
-                          request.status === "Approved"
-                            ? styles.badgeApproved
-                            : styles.badgeRejected
-                        }`}
+              return (
+                <Fragment key={request.requestId}>
+                  <tr className={styles.accountRow}>
+                    <td>
+                      <button
+                        type="button"
+                        className={styles.accountName}
+                        onClick={() => toggleRow(request.requestId)}
+                        aria-expanded={isExpanded}
+                        aria-controls={isExpanded ? detailsId : undefined}
+                        aria-label={`${isExpanded ? "Hide" : "Show"} details for ${name}`}
                       >
-                        {request.status}
-                      </span>
-                    )}
-                  </td>
-                </tr>
-
-                {isExpanded && (
-                  <tr id={`account-details-${request.requestId}`} className={styles.detailsRow}>
-                    <td colSpan="8">
-                      <div className={styles.requestDetails}>
-                        <strong>Contact Details</strong>
-
-                        <span>
-                          <b>Email:</b> {request.email}
+                        <span className={styles.chevron} aria-hidden="true" />
+                        {name}
+                      </button>
+                      <span className={styles.accountEmail}>{request.email || "Email not provided"}</span>
+                    </td>
+                    <td><span className={styles.mobileLabel} aria-hidden="true">Request type</span>{request.type === "New" ? "New account" : "Account removal"}</td>
+                    <td><span className={styles.mobileLabel} aria-hidden="true">Role</span>{request.requestedRole}</td>
+                    <td><span className={styles.mobileLabel} aria-hidden="true">Submitted</span>{request.createdOn}</td>
+                    <td>
+                      {request.status === "Pending" ? (
+                        <div className={styles.actionGroup}>
+                          <button type="button" className={styles.btnApprove} onClick={() => handleActionClick(request, "Approve")}>
+                            Approve
+                          </button>
+                          <button type="button" className={styles.btnReject} onClick={() => handleActionClick(request, "Reject")}>
+                            Reject
+                          </button>
+                        </div>
+                      ) : (
+                        <span className={`${styles.badge} ${request.status === "Approved" ? styles.badgeApproved : styles.badgeRejected}`}>
+                          {request.status}
                         </span>
-
-                        <span>
-                          <b>Phone:</b> {request.phone}
-                        </span>
-
-                        <span>
-                          <b>Address:</b> {request.mailingAddress || "Not provided"}
-                        </span>
-                      </div>
+                      )}
                     </td>
                   </tr>
-                )}
-              </Fragment>
-            );
-          })}
-        </tbody>
-      </table>
+                  {isExpanded && (
+                    <tr id={detailsId} className={styles.detailsRow}>
+                      <td colSpan="5">
+                        <div className={styles.requestDetails}>
+                          <strong>Contact details</strong>
+                          <span><b>Phone</b> {request.phone || "Not provided"}</span>
+                          <span><b>Address</b> {request.mailingAddress || "Not provided"}</span>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
 
-      {totalItems > 0 && (
-        <div className={styles.paginationContainer}>
-          <div className={styles.pagination}>            
-            
-            <span className={styles.itemsSummary}>
-              Showing <strong>{startIndex + 1}</strong>–
-              <strong>{endIndex}</strong> of <strong>{totalItems}</strong>
-            </span>
-
-            <button
-              type="button"
-              className={styles.iconButton}
-              onClick={() => setCurrentPage((prev) => prev - 1)}
-              disabled={safeCurrentPage === 1}
-              aria-label="Previous page">
-              <span className="material-symbols-outlined">
-                chevron_left
-              </span>
-            </button>
-
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-              <span className={styles.pageNumber} key={page}>
-                Page {page}
-              </span>
-            ))}
-
-            <button
-              type="button"
-              className={styles.iconButton}
-              onClick={() => setCurrentPage((prev) => prev + 1)}
-              disabled={safeCurrentPage === totalPages}
-              aria-label="Next page">
-              <span className="material-symbols-outlined">
-                chevron_right
-              </span>
-            </button>
-          </div>
-        </div>
-      )} 
+      <AttendancePagination label="Account requests pagination" pageSize={pagesize} total={totalItems} page={safeCurrentPage} onPageChange={setCurrentPage} />
 
       {activeRequest &&
         activeAction &&
@@ -254,28 +153,22 @@ export default function RequestTable({
             className={styles.modalOverlay}
             role="dialog"
             aria-modal="true"
+            aria-labelledby="account-review-title"
           >
             <div className={styles.modal}>
-                {activeAction === "Approve" && (
-                  <h2 className={styles.modalTitle}>Confirm Approval</h2>
-                )}
-                {activeAction === "Reject" && (
-                  <h2 className={styles.modalTitle}>Confirm Rejection</h2>
-                )}
+              <h2 id="account-review-title" className={styles.modalTitle}>
+                {activeAction === "Approve" ? "Confirm Approval" : "Confirm Rejection"}
+              </h2>
               <p>
-                Are you sure you want to{" "}
-                <strong>{activeAction}</strong> the{" "}
-                <strong>{activeRequest.type}</strong> request for{" "}
-                <strong>
-                  {activeRequest.firstName} {activeRequest.lastName}
-                </strong>
-                ?
+                {activeAction} the {activeRequest.type === "New" ? "new account" : "account removal"} request for{" "}
+                <strong>{activeRequest.firstName} {activeRequest.lastName}</strong>?
               </p>
 
+              {actionError && <p className={styles.warningText} role="alert">{actionError}</p>}
               {activeAction === "Approve" &&
                 activeRequest.type === "Remove" && (
                   <p className={styles.warningText}>
-                    *This will permanently remove this user from the system.
+                    Approving this request archives the account.
                   </p>
                 )}
 
