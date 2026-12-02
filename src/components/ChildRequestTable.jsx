@@ -46,10 +46,11 @@ function personName(person) {
     .join(" ") || "Unnamed caretaker";
 }
 
-export default function ChildRequestTable({ requests = [], updateRequestStatus, onEnroll, onWithdraw }) {
+export default function ChildRequestTable({ requests = [], updateRequestStatus, onEnroll, onWithdraw, onDecision }) {
   const [expandedRows, setExpandedRows] = useState(new Set());
   const [pendingAction, setPendingAction] = useState(null);
   const [validationError, setValidationError] = useState("");
+  const [isProcessing, setIsProcessing] = useState(false);
 
   function toggleRow(requestId) {
     setExpandedRows((current) => {
@@ -70,7 +71,7 @@ export default function ChildRequestTable({ requests = [], updateRequestStatus, 
   }
 
   function handleActionClick(request, action) {
-    const isInvalidApproval = action === "Approve" && !isPrimaryCaretakerRequester(request);
+    const isInvalidApproval = !onDecision && action === "Approve" && !isPrimaryCaretakerRequester(request);
     setValidationError(
       isInvalidApproval
         ? "This request cannot be processed because it was not submitted by the child's primary caretaker."
@@ -79,22 +80,28 @@ export default function ChildRequestTable({ requests = [], updateRequestStatus, 
     setPendingAction({ request, action });
   }
 
-  function handleConfirm() {
+  async function handleConfirm() {
     if (!pendingAction) return;
-
-    if (pendingAction.action === "Approve") {
-      if (!isPrimaryCaretakerRequester(pendingAction.request)) return;
-
-      if (pendingAction.request.type === "Remove") {
-        onWithdraw?.(pendingAction.request);
+    setIsProcessing(true);
+    setValidationError("");
+    try {
+      const status = pendingAction.action === "Approve" ? "Approved" : "Rejected";
+      if (onDecision) {
+        await onDecision(pendingAction.request, status);
       } else {
-        onEnroll?.(pendingAction.request);
+        if (pendingAction.action === "Approve") {
+          if (!isPrimaryCaretakerRequester(pendingAction.request)) return;
+          if (pendingAction.request.type === "Remove") onWithdraw?.(pendingAction.request);
+          else onEnroll?.(pendingAction.request);
+        }
+        await updateStatus(pendingAction.request, status);
       }
-      updateStatus(pendingAction.request, "Approved");
-    } else {
-      updateStatus(pendingAction.request, "Rejected");
+      setPendingAction(null);
+    } catch (error) {
+      setValidationError(error.message || "Unable to process this request.");
+    } finally {
+      setIsProcessing(false);
     }
-    setPendingAction(null);
   }
 
   return (
@@ -270,7 +277,7 @@ export default function ChildRequestTable({ requests = [], updateRequestStatus, 
                 <button
                   type="button"
                   onClick={handleConfirm}
-                  disabled={pendingAction.action === "Approve" && Boolean(validationError)}
+                  disabled={isProcessing || (pendingAction.action === "Approve" && Boolean(validationError))}
                   className={pendingAction.action === "Approve"
                     ? styles.confirmApproveButton
                     : styles.confirmRejectButton}

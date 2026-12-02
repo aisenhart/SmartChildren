@@ -2,16 +2,14 @@ import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import PastAttendanceTable from "../../components/PastAttendanceTable";
 import { sortPaymentHistory } from "../../helpers/payments";
-import { usStates } from "../../helpers/userContact";
 import styles from "../users/Users.module.css";
 
 const CARD_PATTERN = /^\d{16}$/;
-const NAME_PATTERN = /^(?=.*[A-Za-z].*[A-Za-z])[A-Za-z]+(?:[ '-][A-Za-z]+)*$/;
+const NAME_PATTERN = /^(?=.*\p{L}.*\p{L})[\p{L}\p{M}]+(?:[ '-][\p{L}\p{M}]+)*$/u;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_PATTERN = /^[1-9]\d{2}-\d{3}-\d{4}$/;
+const PHONE_PATTERN = /^(?:[1-9]\d{2}|\([1-9]\d{2}\))[ .-]?\d{3}[ .-]?\d{4}$/;
 const MONEY_PATTERN = /^\d+(\.\d{1,2})?$/;
-const ADDRESS_TEXT_PATTERN = /^(?=(?:.*[A-Za-z]){2})[A-Za-z0-9 .'-]+$/;
-const ZIP_PATTERN = /^\d{5}(?:-\d{4})?$/;
+const emptyCaretaker = () => ({ firstName: "", lastName: "", email: "", phone: "", mailingAddress: "" });
 
 function formatDateDisplay(value) {
   if (!value) return "—";
@@ -39,13 +37,6 @@ function formatDateDisplay(value) {
   }
 
   return text;
-}
-
-function formatPhoneNumber(value) {
-  const digits = value.replace(/\D/g, "").slice(0, 10);
-  return digits.length <= 3 ? digits : digits.length <= 6
-    ? `${digits.slice(0, 3)}-${digits.slice(3)}`
-    : `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
 }
 
 function formatCardNumber(value) {
@@ -121,8 +112,10 @@ export default function ChildrenProfilePage({ children = [], users = [], request
   const [removalOpen, setRemovalOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("overview");
   const [selectedCaretaker, setSelectedCaretaker] = useState(null);
-  const [caretakerForm, setCaretakerForm] = useState({ firstName: "", lastName: "", role: "Caretaker", email: "", phone: "", street: "", city: "", state: "", zipCode: "" });
+  const [caretakerForm, setCaretakerForm] = useState(emptyCaretaker);
   const [caretakerErrors, setCaretakerErrors] = useState({});
+  const [caretakerActionError, setCaretakerActionError] = useState("");
+  const [isSavingCaretaker, setIsSavingCaretaker] = useState(false);
   const [payment, setPayment] = useState({ paymentId: "", amountPaid: "", nameOnCard: "", cardNumber: "", expiry: "", cvv: "" });
   const [paymentErrors, setPaymentErrors] = useState({});
   const [paymentSuccess, setPaymentSuccess] = useState("");
@@ -163,89 +156,71 @@ export default function ChildrenProfilePage({ children = [], users = [], request
 
   function updateCaretakerForm(event) {
     const { name, value } = event.target;
-    const nextValue = name === "phone" ? formatPhoneNumber(value) : value;
-
-    setCaretakerForm((current) => ({ ...current, [name]: nextValue }));
+    setCaretakerForm((current) => ({ ...current, [name]: value }));
     setCaretakerErrors((current) => ({ ...current, [name]: "" }));
-  }
-
-  function validateCaretakerField(field, value) {
-    const trimmedValue = value.trim();
-    if (!trimmedValue) return "This field is required.";
-    if (["firstName", "lastName"].includes(field) && !NAME_PATTERN.test(trimmedValue)) {
-      return "Enter at least two alphabetic characters.";
-    }
-    if (field === "email" && !EMAIL_PATTERN.test(trimmedValue)) {
-      return "Enter an email in the format name@example.com.";
-    }
-    if (field === "phone" && !PHONE_PATTERN.test(trimmedValue)) {
-      return "Enter a phone number in the format 469-555-0102.";
-    }
-    if (["street", "city"].includes(field) && !ADDRESS_TEXT_PATTERN.test(trimmedValue)) {
-      return "Enter at least two alphabetic characters.";
-    }
-    if (field === "state" && !usStates.some(([name]) => name === trimmedValue)) {
-      return "Select a state.";
-    }
-    if (field === "zipCode" && !ZIP_PATTERN.test(trimmedValue)) {
-      return "Enter a valid 5-digit ZIP code or ZIP+4.";
-    }
-    return "";
-  }
-
-  function handleCaretakerBlur(event) {
-    const { name, value } = event.target;
-    setCaretakerErrors((current) => ({
-      ...current,
-      [name]: validateCaretakerField(name, value),
-    }));
+    setCaretakerActionError("");
   }
 
   function handleAddCaretaker(event) {
     event.preventDefault();
-    const fields = ["firstName", "lastName", "role", "email", "phone", "street", "city", "state", "zipCode"];
-    const nextErrors = Object.fromEntries(fields.map((field) => [field, validateCaretakerField(field, caretakerForm[field])]));
+    const fields = ["firstName", "lastName", "email", "phone", "mailingAddress"];
+    const errors = {};
+    for (const field of fields) {
+      const value = caretakerForm[field].trim();
+      if (!value) {
+        errors[field] = "This field is required.";
+      } else if (["firstName", "lastName"].includes(field) && !NAME_PATTERN.test(value)) {
+        errors[field] = "Enter at least two alphabetic characters.";
+      } else if (field === "email" && (value.length > 254 || !EMAIL_PATTERN.test(value))) {
+        errors[field] = "Enter a valid email address.";
+      } else if (field === "phone" && !PHONE_PATTERN.test(value)) {
+        errors[field] = "Enter a 10-digit phone number, such as 469-555-0102.";
+      } else if (field === "mailingAddress" && value.length > 255) {
+        errors[field] = "Mailing address must be 255 characters or fewer.";
+      } else if (field === "mailingAddress" &&
+        (!/[\p{L}\p{M}]/u.test(value) || !/\d/.test(value) || !/^[\p{L}\p{M}\d .,#'/-]+$/u.test(value))) {
+        errors[field] = "Enter a valid mailing address with a street number and street name.";
+      }
+    }
     if ([primaryCaretaker, ...additionalCaretakers].some((person) =>
-      person.email?.toLowerCase() === caretakerForm.email.trim().toLowerCase() ||
-      (person.firstName?.toLowerCase() === caretakerForm.firstName.trim().toLowerCase() && person.lastName?.toLowerCase() === caretakerForm.lastName.trim().toLowerCase()))) {
-      nextErrors.email = "This person is already authorized, or is the primary caretaker.";
+      person.firstName?.toLowerCase() === caretakerForm.firstName.trim().toLowerCase() &&
+      person.lastName?.toLowerCase() === caretakerForm.lastName.trim().toLowerCase())) {
+      errors.firstName = "This caretaker is already listed for this child.";
     }
-    setCaretakerErrors(nextErrors);
-    if (Object.values(nextErrors).some(Boolean)) {
-      return;
-    }
+    setCaretakerErrors(errors);
+    if (Object.values(errors).some(Boolean)) return;
     setCaretakerConfirmation({
       type: "add",
-      caretaker: {
-        ...Object.fromEntries(Object.entries(caretakerForm).map(([key, value]) => [key, value.trim()])),
-        mailingAddress: [caretakerForm.street, caretakerForm.city, `${caretakerForm.state} ${caretakerForm.zipCode}`]
-          .map((value) => value.trim())
-          .join(", "),
-      },
+      caretaker: Object.fromEntries(Object.entries(caretakerForm).map(([key, value]) => [key, value.trim()])),
     });
   }
 
-  function confirmCaretakerAction() {
+  async function confirmCaretakerAction() {
     if (!caretakerConfirmation) return;
-
-    if (caretakerConfirmation.type === "add") {
-      addChildCaretaker(child.childId, caretakerConfirmation.caretaker);
-      setCaretakerForm({ firstName: "", lastName: "", role: "Caretaker", email: "", phone: "", street: "", city: "", state: "", zipCode: "" });
-      setCaretakerErrors({});
-      setActiveSection("caretakers");
-    } else {
-      removeChildCaretaker(child.childId, caretakerConfirmation.index);
+    setIsSavingCaretaker(true);
+    setCaretakerActionError("");
+    try {
+      if (caretakerConfirmation.type === "add") {
+        await addChildCaretaker(child.childId, caretakerConfirmation.caretaker);
+        setCaretakerForm(emptyCaretaker());
+        setCaretakerErrors({});
+        setActiveSection("caretakers");
+      } else {
+        await removeChildCaretaker(child.childId, caretakerConfirmation.caretaker);
+      }
+      setNotice(caretakerConfirmation.type === "add" ? "Secondary caretaker added successfully." : "Caretaker removed successfully.");
+      setCaretakerConfirmation(null);
+    } catch (error) {
+      setCaretakerActionError(error.message || "Unable to update authorized caretakers.");
+    } finally {
+      setIsSavingCaretaker(false);
     }
-
-    setNotice(caretakerConfirmation.type === "add" ? "Caretaker added successfully." : "Caretaker removed successfully.");
-    setCaretakerConfirmation(null);
   }
 
-  function requestRemoveCaretaker(caretaker, index) {
+  function requestRemoveCaretaker(caretaker) {
     setCaretakerConfirmation({
       type: "remove",
       caretaker,
-      index,
     });
   }
 
@@ -324,9 +299,14 @@ export default function ChildrenProfilePage({ children = [], users = [], request
           <button type="button" onClick={() => setRemovalOpen(false)}>Cancel</button>
           <button type="button" onClick={() => {
             try {
-              requestChildRemoval({ childId: child.childId, firstName: child.firstName, lastName: child.lastName, dateOfBirth: child.dateOfBirth, primaryCaretaker, requestCreatedBy: primaryCaretaker, additionalCaretakers, type: "Remove", status: "Pending" });
-              setNotice("Removal request submitted for staff review.");
-              setRemovalOpen(false);
+              Promise.resolve(requestChildRemoval({
+                childId: child.childId,
+                firstName: child.firstName,
+                lastName: child.lastName,
+              })).then(() => {
+                setNotice("Removal request submitted for staff review.");
+                setRemovalOpen(false);
+              }).catch((error) => setNotice(error.message || "Unable to submit removal request."));
             } catch (error) { setNotice(error.message); }
           }}>Submit removal request</button>
         </section>
@@ -352,34 +332,34 @@ export default function ChildrenProfilePage({ children = [], users = [], request
             <div className={styles.sectionHeading}><div><h2>Authorized Caretakers</h2><p><span className={styles.count}>{additionalCaretakers.length}</span> caretakers found</p></div></div>
           {additionalCaretakers.length === 0 ? <p>No additional caretakers have been added.</p> : <div className={styles.tableScroll}>
             <table className={`${styles.table} ${styles.caretakerTable} ${isCaretakerView ? styles.caretakerTableWithActions : ""}`} aria-label="Authorized additional caretakers"><colgroup><col className={styles.caretakerNameColumn} /><col className={styles.caretakerEmailColumn} /><col className={styles.caretakerPhoneColumn} /><col className={styles.caretakerProfileColumn} />{isCaretakerView && <col className={styles.caretakerActionsColumn} />}</colgroup><thead>
-              <tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Phone</th><th scope="col">Profile</th>{isCaretakerView && <th scope="col">Actions</th>}</tr></thead><tbody>{paginatedCaretakers.map((caretaker, index) => { const caretakerIndex = caretakerStartIndex + index; return <tr key={`${caretakerName(caretaker)}-${caretakerIndex}`}><td>{caretakerName(caretaker)}</td><td>{caretaker.email || "—"}</td><td>{caretaker.phone || "—"}</td><td><button type="button" className={styles.tableAction} onClick={() => setSelectedCaretaker(caretaker)}>View</button></td>{isCaretakerView && <td><button type="button" className={styles.removeCaretakerButton} onClick={() => requestRemoveCaretaker(caretaker, caretakerIndex)}>Remove</button></td>}</tr>; })}
+              <tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Phone</th><th scope="col">Profile</th>{isCaretakerView && <th scope="col">Actions</th>}</tr></thead><tbody>{paginatedCaretakers.map((caretaker, index) => { const caretakerIndex = caretakerStartIndex + index; return <tr key={caretaker.username || `${caretakerName(caretaker)}-${caretakerIndex}`}><td>{caretakerName(caretaker)}</td><td>{caretaker.email || "—"}</td><td>{caretaker.phone || "—"}</td><td><button type="button" className={styles.tableAction} onClick={() => setSelectedCaretaker(caretaker)}>View</button></td>{isCaretakerView && <td><button type="button" className={styles.removeCaretakerButton} onClick={() => requestRemoveCaretaker(caretaker)}>Remove</button></td>}</tr>; })}
                 </tbody></table>
                 </div>}
           {additionalCaretakers.length > 0 && <div className={styles.paginationContainer}><div className={styles.pagination}><span className={styles.itemsSummary}>Showing <strong>{caretakerStartIndex + 1}</strong>–<strong>{Math.min(caretakerStartIndex + caretakerPageSize, additionalCaretakers.length)}</strong> of <strong>{additionalCaretakers.length}</strong></span><button type="button" className={styles.iconButton} onClick={() => setCaretakerPage((page) => page - 1)} disabled={safeCaretakerPage === 1} aria-label="Previous page"><span className="material-symbols-outlined">chevron_left</span></button>{Array.from({ length: caretakerTotalPages }, (_, index) => index + 1).map((page) => <span className={styles.pageNumber} key={page}>Page {page}</span>)}<button type="button" className={styles.iconButton} onClick={() => setCaretakerPage((page) => page + 1)} disabled={safeCaretakerPage === caretakerTotalPages} aria-label="Next page"><span className="material-symbols-outlined">chevron_right</span></button></div></div>}
         </div>
-        {isCaretakerView && 
-        <form className={`${styles.panel} ${styles.profileCard} ${styles.profileForm} ${styles.caretakerForm}`} 
-            onSubmit={handleAddCaretaker} noValidate>
-                <h2>Add a New Caretaker</h2>
-                  <div className={styles.caretakerFields}>
-                    {[["firstName", "First name"], ["lastName", "Last name"], ["role", "Role"], ["email", "Email"], ["phone", "Phone"], ["street", "Street"], ["city", "City"], ["state", "State"], ["zipCode", "ZIP code"]].map(([name, label]) => <label key={name}>{label}*
-                    {name === "state" ? <select name={name} value={caretakerForm[name]} onChange={updateCaretakerForm} onBlur={handleCaretakerBlur} aria-invalid={caretakerErrors[name] ? "true" : "false"}>
-                      <option value="">Select a state</option>
-                      {usStates.map(([name]) => <option key={name} value={name}>{name}</option>)}
-                    </select> : <input 
-                        name={name} 
-                      type={name === "phone" ? "tel" : undefined}
-                      maxLength={name === "phone" ? 12 : undefined}
-                        value={caretakerForm[name]} 
-                        onChange={updateCaretakerForm} 
-                        onBlur={handleCaretakerBlur} 
-                        readOnly={name === "role"} 
-                        disabled={name === "role"} 
-                        aria-invalid={caretakerErrors[name] ? "true" : "false"} />}
-                        {name === "phone" && <span className={styles.fieldHint}>Format: 469-555-0102</span>}
-                        </label>)}
-                        </div>
-                        <button className={styles.saveButton} type="submit">Add Caretaker</button></form>}
+        {isCaretakerView &&
+        <form className={`${styles.panel} ${styles.profileCard} ${styles.profileForm} ${styles.caretakerForm}`} onSubmit={handleAddCaretaker} noValidate>
+          <h2>Add a Secondary Caretaker</h2>
+          <p>This person does not need an account. Enter their contact details to authorize them for this child.</p>
+          <div className={styles.caretakerFields}>
+            {[["firstName", "First name"], ["lastName", "Last name"], ["email", "Email"], ["phone", "Phone"], ["mailingAddress", "Mailing address"]].map(([name, label]) => (
+              <label key={name}>{label}*
+                <input
+                  name={name}
+                  type={name === "email" ? "email" : name === "phone" ? "tel" : "text"}
+                  maxLength={name === "mailingAddress" ? 255 : undefined}
+                  value={caretakerForm[name]}
+                  onChange={updateCaretakerForm}
+                  aria-invalid={Boolean(caretakerErrors[name])}
+                  required
+                />
+                {caretakerErrors[name] && <span className={styles.fieldError}>{caretakerErrors[name]}</span>}
+              </label>
+            ))}
+          </div>
+          {caretakerActionError && <p className={styles.fieldError} role="alert">{caretakerActionError}</p>}
+          <button className={styles.saveButton} type="submit">Add Secondary Caretaker</button>
+        </form>}
       </section>}
 
       {activeSection === "payment" && isCaretakerView && 
@@ -430,14 +410,13 @@ export default function ChildrenProfilePage({ children = [], users = [], request
                     </section>
                     </div>}
       {caretakerConfirmation && (
-        <div className={styles.modalOverlay} role="presentation" onClick={() => setCaretakerConfirmation(null)}>
+        <div className={styles.modalOverlay} role="presentation" onClick={() => { if (!isSavingCaretaker) setCaretakerConfirmation(null); }}>
           <section className={styles.profileModal} role="dialog" aria-modal="true" aria-labelledby="caretaker-confirmation-title" onClick={(event) => event.stopPropagation()}>
             <p className={styles.profileSub}>Confirm Action</p>
-            <h2 id="caretaker-confirmation-title">{caretakerConfirmation.type === "add" ? "Add This Caretaker?" : "Remove This Caretaker?"}</h2>
+            <h2 id="caretaker-confirmation-title">{caretakerConfirmation.type === "add" ? "Add This Secondary Caretaker?" : "Remove This Caretaker?"}</h2>
             {caretakerConfirmation.type === "add" ? (
               <dl className={styles.details}>
                 <dt>Name</dt><dd>{caretakerName(caretakerConfirmation.caretaker)}</dd>
-                <dt>Role</dt><dd>{caretakerConfirmation.caretaker.role}</dd>
                 <dt>Email</dt><dd>{caretakerConfirmation.caretaker.email}</dd>
                 <dt>Phone</dt><dd>{caretakerConfirmation.caretaker.phone}</dd>
                 <dt>Mailing address</dt><dd>{caretakerConfirmation.caretaker.mailingAddress}</dd>
@@ -445,9 +424,10 @@ export default function ChildrenProfilePage({ children = [], users = [], request
             ) : (
               <p>Are you sure you want to remove <strong>{caretakerName(caretakerConfirmation.caretaker)}</strong> from this child&apos;s authorized caretaker list?</p>
             )}
+            {caretakerActionError && <p className={styles.fieldError} role="alert">{caretakerActionError}</p>}
             <div className={styles.confirmationActions}>
-              <button type="button" onClick={() => setCaretakerConfirmation(null)}>Cancel</button>
-              <button type="button" className={caretakerConfirmation.type === "add" ? styles.confirmApproveButton : styles.confirmRejectButton} onClick={confirmCaretakerAction}>{caretakerConfirmation.type === "add" ? "Yes, Add Caretaker" : "Yes, Remove Caretaker"}</button>
+              <button type="button" disabled={isSavingCaretaker} onClick={() => setCaretakerConfirmation(null)}>Cancel</button>
+              <button type="button" className={caretakerConfirmation.type === "add" ? styles.confirmApproveButton : styles.confirmRejectButton} disabled={isSavingCaretaker} onClick={confirmCaretakerAction}>{isSavingCaretaker ? "Saving..." : caretakerConfirmation.type === "add" ? "Yes, Add Caretaker" : "Yes, Remove Caretaker"}</button>
             </div>
           </section>
         </div>

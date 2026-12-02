@@ -10,6 +10,7 @@ export default function CaretakerAdmissionPage({ currentUser, addRequest }) {
   const [draft, setDraft] = useState(emptyChild);
   const [errors, setErrors] = useState({});
   const [saveError, setSaveError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(null);
   const feedbackRef = useRef(null);
   const primaryErrors = Object.entries(errors).filter(([name]) => name.startsWith("primaryCaretaker."));
@@ -36,9 +37,9 @@ export default function CaretakerAdmissionPage({ currentUser, addRequest }) {
     </div>;
   }
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
-    if (submitted) return;
+    if (submitted || isSubmitting) return;
     setSaveError("");
     const result = validateAdmission(draft, currentUser);
     setErrors(result.errors);
@@ -49,10 +50,12 @@ export default function CaretakerAdmissionPage({ currentUser, addRequest }) {
       return;
     }
     try {
-      addRequest(result.request);
+      setIsSubmitting(true);
+      await addRequest(result.request);
       setSubmitted(result.request);
     }
     catch (error) { setSaveError(error.message); }
+    finally { setIsSubmitting(false); }
   }
 
   return <div className={styles.page}>
@@ -97,7 +100,9 @@ export default function CaretakerAdmissionPage({ currentUser, addRequest }) {
         </section>
         {saveError && <p className={styles.fieldError} role="alert">{saveError}</p>}
         <div className={styles.admissionActions}>
-          <button className={styles.primaryButton} type="submit">Submit admission request</button>
+          <button className={styles.primaryButton} type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Submitting..." : "Submit admission request"}
+          </button>
           <Link className={styles.secondaryButton} to="/caretaker">Cancel</Link>
         </div>
       </form>

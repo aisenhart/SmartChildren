@@ -1,10 +1,8 @@
--- Running this script deletes and rebuilds the smart_children database.
-DROP DATABASE IF EXISTS smart_children;
-
-CREATE DATABASE smart_children;
+-- Create the current schema. Use the migration scripts to upgrade existing tables.
+CREATE DATABASE IF NOT EXISTS smart_children;
 USE smart_children;
 
-CREATE TABLE USER_ACCOUNT (
+CREATE TABLE IF NOT EXISTS USER_ACCOUNT (
     Username VARCHAR(64) NOT NULL,
     Email VARCHAR(254) NOT NULL,
     Role ENUM('Administrator','Staff','Caretaker') NOT NULL,
@@ -15,7 +13,7 @@ CREATE TABLE USER_ACCOUNT (
 );
 
 -- The username connects the login details to the account
-CREATE TABLE USER_LOGIN (
+CREATE TABLE IF NOT EXISTS USER_LOGIN (
     Username VARCHAR(64) NOT NULL,
     PasswordHash VARCHAR(255) NOT NULL,
     MustChangePassword BOOLEAN NOT NULL DEFAULT TRUE,
@@ -25,8 +23,19 @@ CREATE TABLE USER_LOGIN (
     FOREIGN KEY (Username) REFERENCES USER_ACCOUNT (Username)
 );
 
+CREATE TABLE IF NOT EXISTS USER_SESSION (
+    TokenHash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    Username VARCHAR(64) NOT NULL,
+    ExpiresOn DATETIME NOT NULL,
+    CreatedOn DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (TokenHash),
+    INDEX IDX_USER_SESSION_Username (Username),
+    INDEX IDX_USER_SESSION_ExpiresOn (ExpiresOn),
+    FOREIGN KEY (Username) REFERENCES USER_ACCOUNT (Username) ON DELETE CASCADE
+);
+
 -- First and last name together identify each caretaker or staff member
-CREATE TABLE CARETAKER_PROFILE (
+CREATE TABLE IF NOT EXISTS CARETAKER_PROFILE (
     FirstName VARCHAR(50) NOT NULL,
     LastName VARCHAR(50) NOT NULL,
     Username VARCHAR(64) NULL,
@@ -40,7 +49,7 @@ CREATE TABLE CARETAKER_PROFILE (
     FOREIGN KEY (Username) REFERENCES USER_ACCOUNT (Username)
 );
 
-CREATE TABLE STAFF_PROFILE (
+CREATE TABLE IF NOT EXISTS STAFF_PROFILE (
     FirstName VARCHAR(50) NOT NULL,
     LastName VARCHAR(50) NOT NULL,
     Username VARCHAR(64) NOT NULL,
@@ -51,7 +60,7 @@ CREATE TABLE STAFF_PROFILE (
 );
 
 --  added date as part of the key so a person can make more than one request
-CREATE TABLE USER_ACCOUNT_REQUEST (
+CREATE TABLE IF NOT EXISTS USER_ACCOUNT_REQUEST (
     FirstName VARCHAR(50) NOT NULL,
     LastName VARCHAR(50) NOT NULL,
     Phone CHAR(10) NOT NULL,
@@ -67,17 +76,18 @@ CREATE TABLE USER_ACCOUNT_REQUEST (
     FOREIGN KEY (Username) REFERENCES USER_ACCOUNT (Username)
 );
 
-CREATE TABLE CHILD (
+CREATE TABLE IF NOT EXISTS CHILD (
     FirstName VARCHAR(50) NOT NULL,
     LastName VARCHAR(50) NOT NULL,
     DateOfBirth DATE NOT NULL,
     IsArchived BOOLEAN NOT NULL DEFAULT FALSE,
+    EnrolledOn DATETIME NULL,
     WithdrawnOn DATETIME NULL,
     PRIMARY KEY (FirstName, LastName)
 );
 
 -- A caretaker can have several children and a child can have several caretakers
-CREATE TABLE CHILD_CARETAKER (
+CREATE TABLE IF NOT EXISTS CHILD_CARETAKER (
     ChildFirstName VARCHAR(50) NOT NULL,
     ChildLastName VARCHAR(50) NOT NULL,
     CaretakerFirstName VARCHAR(50) NOT NULL,
@@ -90,9 +100,10 @@ CREATE TABLE CHILD_CARETAKER (
     FOREIGN KEY (CaretakerFirstName, CaretakerLastName) REFERENCES CARETAKER_PROFILE (FirstName, LastName)
 );
 
-CREATE TABLE CHILD_ENROLLMENT_REQUEST (
+CREATE TABLE IF NOT EXISTS CHILD_ENROLLMENT_REQUEST (
     ChildFirstName VARCHAR(50) NOT NULL,
     ChildLastName VARCHAR(50) NOT NULL,
+    DateOfBirth DATE NOT NULL,
     PrimaryFirstName VARCHAR(50) NOT NULL,
     PrimaryLastName VARCHAR(50) NOT NULL,
     RequestType ENUM('New','Remove') NOT NULL,
@@ -100,12 +111,11 @@ CREATE TABLE CHILD_ENROLLMENT_REQUEST (
     CreatedOn DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     ReviewedOn DATETIME NULL,
     PRIMARY KEY (ChildFirstName, ChildLastName, CreatedOn),
-    FOREIGN KEY (ChildFirstName, ChildLastName) REFERENCES CHILD (FirstName, LastName),
     FOREIGN KEY (PrimaryFirstName, PrimaryLastName) REFERENCES CARETAKER_PROFILE (FirstName, LastName)
 );
 
 -- Pickup details stay empty until the child is picked up
-CREATE TABLE ATTENDANCE (
+CREATE TABLE IF NOT EXISTS ATTENDANCE (
     ChildFirstName VARCHAR(50) NOT NULL,
     ChildLastName VARCHAR(50) NOT NULL,
     DroppedOffAt DATETIME NOT NULL,
@@ -123,7 +133,7 @@ CREATE TABLE ATTENDANCE (
         REFERENCES CHILD_CARETAKER (ChildFirstName, ChildLastName, CaretakerFirstName, CaretakerLastName)
 );
 
-CREATE TABLE BILL (
+CREATE TABLE IF NOT EXISTS BILL (
     ChildFirstName VARCHAR(50) NOT NULL,
     ChildLastName VARCHAR(50) NOT NULL,
     PrimaryFirstName VARCHAR(50) NOT NULL,
@@ -138,7 +148,7 @@ CREATE TABLE BILL (
 );
 
 -- Each payment belongs to a bill. PaidOn lets us record separate installments
-CREATE TABLE PAYMENT (
+CREATE TABLE IF NOT EXISTS PAYMENT (
     ChildFirstName VARCHAR(50) NOT NULL,
     ChildLastName VARCHAR(50) NOT NULL,
     BillDate DATETIME NOT NULL,

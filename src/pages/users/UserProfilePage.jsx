@@ -8,6 +8,7 @@ export default function UserProfilePage({ users, removeUser, currentUser, isSelf
   const location = useLocation();
   const navigate = useNavigate();
   const [error, setError] = useState("");
+  const [isRemoving, setIsRemoving] = useState(false);
   const user = isSelfProfile
     ? users.find((item) => item.username === currentUser?.username)
     : users.find((item) => item.firstName === firstName && item.lastName === lastName);
@@ -28,16 +29,19 @@ export default function UserProfilePage({ users, removeUser, currentUser, isSelf
       ? "This user is a primary caretaker. Remove their associated child before removing this account."
       : "";
 
-  function handleRemove() {
+  async function handleRemove() {
     if (!window.confirm(`Remove ${fullName}? This will archive their account and remove them from the user directory.`)) {
       return;
     }
 
     try {
-      removeUser(firstName, lastName);
+      setIsRemoving(true);
+      await removeUser(firstName, lastName);
       navigate("/admin/users", { replace: true, state: { removed: fullName } });
     } catch (error) {
       setError(error.message);
+    } finally {
+      setIsRemoving(false);
     }
   }
 
@@ -64,15 +68,17 @@ export default function UserProfilePage({ users, removeUser, currentUser, isSelf
         </dl>
         {!isSelfProfile && <>
           <div className={styles.profileActions}>
-            <Link className={styles.editLink} to={`/admin/users/${encodeURIComponent(firstName)}/${encodeURIComponent(lastName)}/edit`}>Edit contact information</Link>
+            {user.role !== "Administrator" && (
+              <Link className={styles.editLink} to={`/admin/users/${encodeURIComponent(firstName)}/${encodeURIComponent(lastName)}/edit`}>Edit contact information</Link>
+            )}
             <button
               type="button"
               className={styles.removeButton}
               onClick={handleRemove}
-              disabled={Boolean(removalNote)}
+              disabled={Boolean(removalNote) || isRemoving}
               aria-describedby={removalNote ? "removal-note" : undefined}
             >
-              Remove user
+              {isRemoving ? "Removing..." : "Remove user"}
             </button>
           </div>
           {removalNote && (

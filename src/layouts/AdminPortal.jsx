@@ -1,38 +1,55 @@
 import { Navigate, Route, Routes } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import SideMenu from "../components/SideMenu";
 import AdminHomePage from "../pages/AdminHomePage";
 import UsersPage from "../pages/users/UsersPage";
 import UserProfilePage from "../pages/users/UserProfilePage";
 import EditUserPage from "../pages/users/EditUserPage";
 import useUsers from "../hooks/useUsers";
-import useRequests from "../hooks/useRequests";
 import RequestsPage from "../pages/requests/RequestsPage";
 import ChangePasswordModal from "../components/ChangePasswordModal";
+import { apiRequest } from "../helpers/api";
 
 export default function AdminPortal({ currentUser, logOut, onChangePassword}) {
-  const { users, updateUser, storageError, addUser, removeUser } = useUsers();
-  const { requests, updateRequestStatus } = useRequests("account");
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const { users, updateUser, storageError, isLoading, refreshUsers, removeUser } = useUsers();
+  const [requests, setRequests] = useState([]);
+  const [requestError, setRequestError] = useState("");
+  const [isLoadingRequests, setIsLoadingRequests] = useState(true);
+  const [isModalOpen, setIsModalOpen] = useState(Boolean(currentUser.mustChangePassword));
 
-   function handleApproveRequest(request) {
+  async function refreshRequests() {
     try {
-      if (request.type === "New") {
-        const credentials = addUser(request);
-        updateRequestStatus(request.requestId, "Approved");
-        alert(
-          `User ${request.firstName} ${request.lastName} has been added successfully.`
-        );
-      } else if (request.type === "Remove") {
-        if (request.isPrimaryCaretaker) {
-          throw new Error("Cannot remove a primary caretaker.");
-        }
-        removeUser(request.firstName, request.lastName);
-        alert(`User ${request.firstName} ${request.lastName} has been archived.`);
-      }
+      const result = await apiRequest("/api/admin/account-requests");
+      setRequests(result ?? []);
+      setRequestError("");
     } catch (error) {
-      throw error;
+      setRequestError(error.message || "Unable to load account requests.");
+    } finally {
+      setIsLoadingRequests(false);
     }
+  }
+
+  useEffect(() => {
+    refreshRequests();
+  }, []);
+
+  async function handleApproveRequest(request) {
+    const result = await apiRequest("/api/admin/account-requests/approve", {
+      method: "POST",
+      body: { firstName: request.firstName, lastName: request.lastName },
+    });
+    await Promise.all([refreshRequests(), refreshUsers().catch(() => {})]);
+    window.alert(
+      `Account approved for ${result.firstName} ${result.lastName}.\nUsername: ${result.username}\nTemporary password: ${result.temporaryPassword}\n\nProvide these credentials to the user. They must change the password after signing in.`
+    );
+  }
+
+  async function handleRejectRequest(request) {
+    await apiRequest("/api/admin/account-requests/reject", {
+      method: "POST",
+      body: { firstName: request.firstName, lastName: request.lastName },
+    });
+    await refreshRequests();
   }
 
   return (
@@ -40,18 +57,23 @@ export default function AdminPortal({ currentUser, logOut, onChangePassword}) {
       <SideMenu currentUser={currentUser} logOut={logOut} onOpenPasswordModal={() => setIsModalOpen(true)} />
       <ChangePasswordModal
         isOpen={isModalOpen}
+        isRequired={Boolean(currentUser.mustChangePassword)}
         onClose={() => setIsModalOpen(false)}
-        onChangePassword={(current, next) => onChangePassword(current, next, "Administrator", currentUser.username)}      />
+        onChangePassword={(current, next) => onChangePassword(current, next)}
+      />
       <main>
-        {storageError && <p role="alert">{storageError}</p>}
+        {(storageError || requestError) && <p role="alert">{storageError || requestError}</p>}
         <Routes>
-          <Route index element={<AdminHomePage users={users} />} />
+          <Route index element={isLoading ? <p role="status">Loading users...</p> : <AdminHomePage users={users} />} />
 
           <Route path="users" element={<UsersPage users={users} />} />
           <Route path="users/:firstName/:lastName" element={<UserProfilePage users={users} removeUser={removeUser} />} />
           <Route path="users/:firstName/:lastName/edit" element={<EditUserPage users={users} updateUser={updateUser} />} />
 
-          <Route path="requests" element={<RequestsPage requests={requests} updateRequestStatus={updateRequestStatus} onApprove={handleApproveRequest} />} />
+          <Route path="requests" element={isLoadingRequests
+            ? <p role="status">Loading account requests...</p>
+            : <RequestsPage requests={requests} onApprove={handleApproveRequest} onReject={handleRejectRequest} />}
+          />
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Routes>
       </main>

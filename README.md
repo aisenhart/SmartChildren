@@ -12,7 +12,7 @@ Open the local URL shown by Vite with the [backend API running](backend/README.m
 
 ## Sign-in demo
 
-To sign in, use an account from the [optional database seed](database/README.md#load-the-optional-test-data) and enter the demo verification code `123456`.
+To sign in, use an account from the [optional database seed](database/README.md#load-the-optional-test-data) from `backend/seed-credentials.csv` and enter the demo verification code `123456`. On first login, change the temporary password.
 
 ## Build it
 

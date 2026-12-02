@@ -11,7 +11,7 @@ const seedDataFile = new URL('../../database/seed-data.json', import.meta.url);
 // Delete dependent records before the rows they reference.
 const tables = [
   'PAYMENT', 'BILL', 'ATTENDANCE', 'CHILD_ENROLLMENT_REQUEST', 'CHILD_CARETAKER',
-  'CHILD', 'USER_ACCOUNT_REQUEST', 'STAFF_PROFILE', 'CARETAKER_PROFILE', 'USER_LOGIN', 'USER_ACCOUNT',
+  'CHILD', 'USER_ACCOUNT_REQUEST', 'STAFF_PROFILE', 'CARETAKER_PROFILE', 'USER_SESSION', 'USER_LOGIN', 'USER_ACCOUNT',
 ];
 
 function personKey(firstName, lastName) {
