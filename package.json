@@ -6,6 +6,8 @@
   "scripts": {
     "test": "node --test",
     "dev": "vite",
+    "seed-backend": "npm --prefix backend run seed --",
+    "seed-backend:force": "npm run seed-backend -- --force",
     "build": "vite build",
     "preview": "vite preview"
   },
