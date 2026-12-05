@@ -22,9 +22,7 @@ export function validateAdmission(input, account, now = new Date()) {
   }
   const birthday = dateValue(input.dateOfBirth);
   const today = localDate(now);
-  const age = birthday ? Number(today.slice(0, 4)) - Number(birthday.slice(0, 4)) - (today.slice(5) < birthday.slice(5) ? 1 : 0) : -1;
   if (!birthday) errors.dateOfBirth = "Enter a valid date of birth.";
-  else if (age < 2 || age >= 6) errors.dateOfBirth = "Children must be two through five years old at admission.";
 
   function caretaker(person, prefix) {
     for (const field of ["firstName", "lastName"]) {
@@ -51,8 +49,9 @@ export function validateAdmission(input, account, now = new Date()) {
   const additionalCaretakers = (input.additionalCaretakers || []).map((person, index) => {
     const prefix = `additionalCaretakers.${index}`;
     const cleaned = caretaker(person, prefix);
-    if (seen.some((other) => normalizeText(other.email) === normalizeText(cleaned.email) ||
-      (normalizeText(other.firstName) === normalizeText(cleaned.firstName) && normalizeText(other.lastName) === normalizeText(cleaned.lastName)))) {
+    if (seen.some((other) =>
+      normalizeText(other.firstName) === normalizeText(cleaned.firstName) &&
+      normalizeText(other.lastName) === normalizeText(cleaned.lastName))) {
       errors[`${prefix}.firstName`] = "This caretaker is already listed. Each caretaker must be different.";
     }
     seen.push(cleaned);

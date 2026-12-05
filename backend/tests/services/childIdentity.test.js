@@ -10,7 +10,7 @@ test('enrollment keeps same-name children and their archived records separate', 
     PrimaryFirstName: 'Chris', PrimaryLastName: 'Lane', RequestType: 'New', Status: 'Pending' };
   const review = { firstName: 'Alex', lastName: 'Lane', createdOn: '2026-12-02 10:00:00' };
   let child;
-  let primary = { Username: 'clane12', ChildAge: 3 };
+  let primary = { Username: 'clane12' };
   let priorFamilies = [];
   let statements = [];
   let rolledBack = false;
@@ -19,7 +19,7 @@ test('enrollment keeps same-name children and their archived records separate', 
     commit: async () => {}, rollback: async () => { rolledBack = true; }, release() {},
     async execute(sql, params) {
       statements.push(sql);
-      if (sql.startsWith('SELECT cp.Username, TIMESTAMPDIFF')) {
+      if (sql.startsWith('SELECT cp.Username')) {
         assert.match(sql, /FOR UPDATE/);
         return [primary ? [primary] : []];
       }
@@ -44,13 +44,13 @@ test('enrollment keeps same-name children and their archived records separate', 
   const approve = () => processChildEnrollmentRequest(review, 'Approved');
 
   await submit();
-  for (const unavailable of [null, { Username: 'clane12', ChildAge: 6 }]) {
+  for (const unavailable of [null]) {
     primary = unavailable;
     await assert.rejects(approve(), { status: 409 });
     assert.ok(rolledBack);
     assert.equal(statements.some(sql => /^(INSERT|UPDATE|DELETE)/.test(sql)), false);
   }
-  primary = { Username: 'clane12', ChildAge: 3 };
+  primary = { Username: 'clane12' };
   child = { IsArchived: 0, MatchesBirthDate: 1 };
   await assert.rejects(approve(), { status: 409 });
   assert.ok(rolledBack);
