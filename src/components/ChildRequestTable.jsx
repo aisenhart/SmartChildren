@@ -1,3 +1,4 @@
+import AttendancePagination from "./AttendancePagination";
 import styles from "./RequestTable.module.css";
 import { Fragment, useState } from "react";
 import { createPortal } from "react-dom";
@@ -16,24 +17,6 @@ function caretakerDetails(request) {
   };
 }
 
-function normalize(value) {
-  return String(value || "").trim().toLowerCase();
-}
-
-function isPrimaryCaretakerRequester(request) {
-  const requester = request.requestCreatedBy;
-  const caretaker = request.primaryCaretaker;
-
-  if (!requester || !caretaker) return false;
-
-  return ["firstName", "lastName", "email", "phone", "mailingAddress"].every((field) => {
-    const requesterValue = normalize(requester[field]);
-    const caretakerValue = normalize(caretaker[field]);
-
-    return requesterValue && caretakerValue && requesterValue === caretakerValue;
-  });
-}
-
 function additionalCaretakerDetails(request) {
   return Array.isArray(request.additionalCaretakers)
     ? request.additionalCaretakers
@@ -46,11 +29,16 @@ function personName(person) {
     .join(" ") || "Unnamed caretaker";
 }
 
-export default function ChildRequestTable({ requests = [], updateRequestStatus, onEnroll, onWithdraw, onDecision }) {
+export default function ChildRequestTable({ requests = [], onDecision }) {
   const [expandedRows, setExpandedRows] = useState(new Set());
   const [pendingAction, setPendingAction] = useState(null);
   const [validationError, setValidationError] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
+
+  const pageSize = 5;
+  const [page, setPage] = useState(1);
+  const currentPage = Math.min(page, Math.ceil(requests.length / pageSize) || 1);
+  const visibleRequests = requests.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   function toggleRow(requestId) {
     setExpandedRows((current) => {
@@ -66,36 +54,18 @@ export default function ChildRequestTable({ requests = [], updateRequestStatus, 
     });
   }
 
-  function updateStatus(request, status) {
-    updateRequestStatus(request.requestId, status);
-  }
-
   function handleActionClick(request, action) {
-    const isInvalidApproval = !onDecision && action === "Approve" && !isPrimaryCaretakerRequester(request);
-    setValidationError(
-      isInvalidApproval
-        ? "This request cannot be processed because it was not submitted by the child's primary caretaker."
-        : ""
-    );
+    setValidationError("");
     setPendingAction({ request, action });
   }
 
   async function handleConfirm() {
-    if (!pendingAction) return;
+    if (!pendingAction || isProcessing) return;
     setIsProcessing(true);
     setValidationError("");
     try {
       const status = pendingAction.action === "Approve" ? "Approved" : "Rejected";
-      if (onDecision) {
-        await onDecision(pendingAction.request, status);
-      } else {
-        if (pendingAction.action === "Approve") {
-          if (!isPrimaryCaretakerRequester(pendingAction.request)) return;
-          if (pendingAction.request.type === "Remove") onWithdraw?.(pendingAction.request);
-          else onEnroll?.(pendingAction.request);
-        }
-        await updateStatus(pendingAction.request, status);
-      }
+      await onDecision(pendingAction.request, status);
       setPendingAction(null);
     } catch (error) {
       setValidationError(error.message || "Unable to process this request.");
@@ -110,7 +80,6 @@ export default function ChildRequestTable({ requests = [], updateRequestStatus, 
         <thead>
           <tr>
             <th scope="col">Details</th>
-            <th scope="col">Request ID</th>
             <th scope="col">Request Type</th>
             <th scope="col">Child Name</th>
             <th scope="col">Date of Birth</th>
@@ -121,11 +90,12 @@ export default function ChildRequestTable({ requests = [], updateRequestStatus, 
           </tr>
         </thead>
         <tbody>
-          {requests.map((request) => {
+          {visibleRequests.map((request) => {
             const caretaker = caretakerDetails(request);
             const additionalCaretakers = additionalCaretakerDetails(request);
             const isPending = request.status === "Pending";
             const isExpanded = expandedRows.has(request.requestId);
+            const detailsId = `child-details-${encodeURIComponent(request.requestId)}`;
 
             return (
               <Fragment key={request.requestId}>
@@ -136,14 +106,13 @@ export default function ChildRequestTable({ requests = [], updateRequestStatus, 
                       className={styles.expandButton}
                       onClick={() => toggleRow(request.requestId)}
                       aria-expanded={isExpanded}
-                      aria-controls={isExpanded ? `child-details-${request.requestId}` : undefined}
+                      aria-controls={isExpanded ? detailsId : undefined}
                       aria-label={`${isExpanded ? "Hide" : "Show"} primary caretaker details for ${request.firstName} ${request.lastName}`}
                     >
                       <span aria-hidden="true">{isExpanded ? "−" : "+"}</span>{" "}
                       {isExpanded ? "Hide" : "Details"}
                     </button>
                   </td>
-                  <td>{request.requestId}</td>
                   <td>
                     <span className={styles.typeCell}>
                       {request.type === "New" && (
@@ -162,13 +131,13 @@ export default function ChildRequestTable({ requests = [], updateRequestStatus, 
                           person_off
                         </span>
                       )}
-                      <span>{request.type === "New" ? "Add" : "Remove"}</span>
+                      <span>{request.type === "New" ? "Enrollment" : "Withdrawal"}</span>
                     </span>
                   </td>
                   <td>{request.firstName} {request.lastName}</td>
                   <td>{request.dateOfBirth || "Not provided"}</td>
                   <td>{caretaker.name}</td>
-                  <td>{additionalCaretakers.length}</td>
+                  <td>{(caretaker.name === "Not provided" ? 0 : 1) + additionalCaretakers.length}</td>
                   <td>{request.requestDate|| "Not provided"}</td>
                   <td>
                     {isPending ? (
@@ -200,8 +169,8 @@ export default function ChildRequestTable({ requests = [], updateRequestStatus, 
                   </td>
                 </tr>
                 {isExpanded && (
-                  <tr id={`child-details-${request.requestId}`} className={styles.detailsRow}>
-                    <td colSpan="9">
+                  <tr id={detailsId} className={styles.detailsRow}>
+                    <td colSpan="8">
                       <div className={styles.requestDetails}>
                         <strong>Primary Caretaker Details</strong>
                         <span><b>Name:</b> {caretaker.name}</span>
@@ -233,6 +202,8 @@ export default function ChildRequestTable({ requests = [], updateRequestStatus, 
           })}
         </tbody>
       </table>
+
+      <AttendancePagination label="Child requests pagination" pageSize={pageSize} total={requests.length} page={currentPage} onPageChange={setPage} />
 
       {pendingAction &&
         createPortal(
@@ -271,13 +242,14 @@ export default function ChildRequestTable({ requests = [], updateRequestStatus, 
                   type="button"
                   onClick={() => setPendingAction(null)}
                   className={styles.cancelButton}
+                  disabled={isProcessing}
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirm}
-                  disabled={isProcessing || (pendingAction.action === "Approve" && Boolean(validationError))}
+                  disabled={isProcessing}
                   className={pendingAction.action === "Approve"
                     ? styles.confirmApproveButton
                     : styles.confirmRejectButton}

@@ -1,7 +1,7 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { closeSync, fsyncSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import bcrypt from 'bcrypt';
+import { generateTemporaryPassword } from '../services/AccountService.js';
 import { generateUserCredentials } from '../../src/helpers/generateCredentials.js';
 import { pool } from '../db.js';
 
@@ -24,8 +24,8 @@ function personEmail(firstName, lastName) {
 
 function writeCredentials(file, accounts) {
   const header = 'First Name,Last Name,Role,Username,Temporary Password';
-  const lines = accounts.map(({ firstName, lastName, role, username, password }) =>
-    [firstName, lastName, role, username, password]
+  const lines = accounts.map(({ firstName, lastName, role, username, temporaryPassword }) =>
+    [firstName, lastName, role, username, temporaryPassword]
       .map((value) => `"${value.replaceAll('"', '""')}"`).join(','));
   writeFileSync(file, `${[header, ...lines].join('\r\n')}\r\n`);
   fsyncSync(file);
@@ -56,13 +56,16 @@ async function seed(force) {
     await connection.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
     await connection.beginTransaction();
 
-    for (const table of tables) {
+    const [adjustmentTable] = await connection.query(
+      "SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'PAYMENT_ADJUSTMENT'");
+    const seedTables = adjustmentTable.length ? ['PAYMENT_ADJUSTMENT', ...tables] : tables;
+    for (const table of seedTables) {
       if (force) {
         await connection.query(`DELETE FROM ${table}`);
         continue;
       }
       const [rows] = await connection.query(`SELECT 1 FROM ${table} LIMIT 1 FOR UPDATE`);
-      if (rows.length > 0) throw new Error(`The database contains records in ${table}. To replace all data, run npm run seed-backend:force from the project root.`);
+      if (rows.length > 0) throw new Error(`The database contains records in ${table}. To replace all data, run node scripts/seed.js --force from the backend directory.`);
     }
 
     const accounts = [{ firstName: '', lastName: '', role: 'Administrator', username: 'admin', email: 'admin@example.com' }];
@@ -79,8 +82,9 @@ async function seed(force) {
       return [first, last, username, phone, address, personEmail(first, last)];
     });
     const logins = await Promise.all(accounts.map(async (account) => {
-      account.password = `Aa1-${randomBytes(24).toString('base64url')}`;
-      return [account.username, await bcrypt.hash(account.password, 12), true];
+      const { temporaryPassword, passwordHash } = await generateTemporaryPassword();
+      account.temporaryPassword = temporaryPassword;
+      return [account.username, passwordHash, true];
     }));
 
     const primaryByChild = new Map(children.map(([first, last, , primaryFirst, primaryLast]) =>

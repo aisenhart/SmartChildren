@@ -4,7 +4,7 @@ import { pool } from './db.js';
 import routes from './routes/index.js';
 
 const app = express();
-const port = process.env.PORT;
+const port = Number(process.env.PORT || 5100);
 
 app.use(express.json());
 
@@ -20,6 +20,7 @@ app.use((err, _req, res, _next) => {
   res.status(err.status || 500).json({ error: err.status ? err.message : 'Server error' });
 });
 
-app.listen(port, () => {
-  console.log(`Server is running on http://localhost:${port}`);
+app.listen(port, '127.0.0.1', (error) => {
+  if (error) throw error;
+  console.log(`Server is running on http://127.0.0.1:${port}`);
 });

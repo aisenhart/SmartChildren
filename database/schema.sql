@@ -109,6 +109,7 @@ CREATE TABLE IF NOT EXISTS CHILD_ENROLLMENT_REQUEST (
     RequestType ENUM('New','Remove') NOT NULL,
     Status ENUM('Pending','Approved','Rejected') NOT NULL DEFAULT 'Pending',
     CreatedOn DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    AdditionalCaretakers JSON NULL,
     ReviewedOn DATETIME NULL,
     PRIMARY KEY (ChildFirstName, ChildLastName, CreatedOn),
     FOREIGN KEY (PrimaryFirstName, PrimaryLastName) REFERENCES CARETAKER_PROFILE (FirstName, LastName)
@@ -157,4 +158,20 @@ CREATE TABLE IF NOT EXISTS PAYMENT (
     PRIMARY KEY (ChildFirstName, ChildLastName, BillDate, PaidOn),
     FOREIGN KEY (ChildFirstName, ChildLastName, BillDate)
         REFERENCES BILL (ChildFirstName, ChildLastName, BillDate)
+);
+
+-- Corrections keep the original receipt and record who changed the effective amount.
+CREATE TABLE IF NOT EXISTS PAYMENT_ADJUSTMENT (
+    ChildFirstName VARCHAR(50) NOT NULL,
+    ChildLastName VARCHAR(50) NOT NULL,
+    BillDate DATETIME NOT NULL,
+    PaidOn DATETIME NOT NULL,
+    AdjustedOn DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    AmountDelta DECIMAL(12,2) NOT NULL CHECK (AmountDelta <> 0),
+    Reason VARCHAR(255) NOT NULL,
+    StaffUsername VARCHAR(64) NOT NULL,
+    PRIMARY KEY (ChildFirstName, ChildLastName, BillDate, PaidOn, AdjustedOn),
+    FOREIGN KEY (ChildFirstName, ChildLastName, BillDate, PaidOn)
+        REFERENCES PAYMENT (ChildFirstName, ChildLastName, BillDate, PaidOn),
+    FOREIGN KEY (StaffUsername) REFERENCES USER_ACCOUNT (Username)
 );

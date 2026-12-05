@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import formStyles from "./LoginForm.module.css";
 import styles from "./TwoFactorForm.module.css";
-
-
-const DEMO_CODE = "123456";
+import { apiRequest } from "../helpers/api";
 
 export default function TwoFactorForm({ username, onVerified, onBack }) {
   const [code, setCode] = useState("");
-  const [resendSeconds, setResendSeconds] = useState(0);
+  const [resendSeconds, setResendSeconds] = useState(30);
   const [error, setError] = useState("");
-  const [verified, setVerified] = useState(false);
+  const [pending, setPending] = useState(false);
   const inputRef = useRef(null);
 
   useEffect(() => {
@@ -22,41 +20,42 @@ export default function TwoFactorForm({ username, onVerified, onBack }) {
     return () => clearTimeout(timer);
   }, [resendSeconds]);
 
-  useEffect(() => {
-    if (!verified) return;
-    let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(onVerified);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [verified, onVerified]);
-
-  function verify(event) {
+  async function verify(event) {
     event.preventDefault();
-    if (verified) return;
-
-    if (!/^\d{6}$/.test(code)) {
-      setError("Enter all 6 digits from your sign-in email.");
+    if (pending) return;
+    if (!/^\d{4}$/.test(code)) {
+      setError("Enter all four digits from the backend console.");
       inputRef.current?.focus();
       return;
     }
-
-    if (code !== DEMO_CODE) {
-      setError("That code doesn't match. Check your email and try again, or request a new code.");
+    setError("");
+    setPending(true);
+    try {
+      const user = await apiRequest("/api/auth/verify", { method: "POST", body: { code } });
+      onVerified(user);
+    } catch (error) {
+      setError(error.message);
       inputRef.current?.focus();
       inputRef.current?.select();
-      return;
+    } finally {
+      setPending(false);
     }
-
-    setError("");
-    setVerified(true);
   }
 
-  function resendCode() {
-    if (verified || resendSeconds > 0) return;
+  async function resendCode() {
+    if (pending || resendSeconds > 0) return;
+    setPending(true);
     setError("");
-    setCode("");
-    setResendSeconds(30);
-    inputRef.current?.focus();
+    try {
+      await apiRequest("/api/auth/resend", { method: "POST" });
+      setCode("");
+      setResendSeconds(30);
+      inputRef.current?.focus();
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
@@ -75,19 +74,19 @@ export default function TwoFactorForm({ username, onVerified, onBack }) {
       <div className={styles.securityIcon} aria-hidden="true">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
           <rect x="3" y="5" width="18" height="14" rx="2" />
-          <path d="m3 7 9 6 9-6" />
+          <path d="m7 9 3 3-3 3m6 0h4" />
         </svg>
       </div>
 
       <header className={styles.heading}>
-        <h1 id="verification-title">Check your email</h1>
-        <p>Enter the 6-digit code from your email.</p>
+        <h1 id="verification-title">Verify your sign-in</h1>
+        <p>Enter the four-digit code printed in the backend console.</p>
       </header>
 
       <p className={styles.account}>Signing in as <strong>{username}</strong></p>
 
       <label htmlFor="verification-code">
-        Email verification code
+        Verification code
         <input
           ref={inputRef}
           id="verification-code"
@@ -97,14 +96,15 @@ export default function TwoFactorForm({ username, onVerified, onBack }) {
           inputMode="numeric"
           autoComplete="one-time-code"
           spellCheck={false}
-          placeholder="000000"
+          placeholder="0000"
+          maxLength={4}
           value={code}
-          readOnly={verified}
+          readOnly={pending}
           aria-required="true"
           aria-invalid={Boolean(error)}
           aria-describedby={error ? "verification-feedback" : undefined}
           onChange={(event) => {
-            setCode(event.target.value.replace(/\D/g, "").slice(0, 6));
+            setCode(event.target.value.replace(/\D/g, "").slice(0, 4));
             setError("");
           }}
         />
@@ -116,18 +116,18 @@ export default function TwoFactorForm({ username, onVerified, onBack }) {
         </p>
       )}
 
-      <button className={formStyles.primaryButton} type="submit" disabled={verified} data-verified={verified}>
-        {verified ? "✓ Verified" : "Verify and sign in"}
+      <button className={formStyles.primaryButton} type="submit" disabled={pending}>
+        Verify and sign in
       </button>
 
       <div className={styles.resendArea}>
-        <p>Didn't get the email? Check your spam folder.</p>
-        <button className={styles.textButton} type="button" onClick={resendCode} disabled={verified || resendSeconds > 0}>
+        <p>The code expires in five minutes.</p>
+        <button className={styles.textButton} type="button" onClick={resendCode} disabled={pending || resendSeconds > 0}>
           {resendSeconds > 0 ? `Resend code in ${resendSeconds}s` : "Resend code"}
         </button>
       </div>
 
-      <button className={`${styles.textButton} ${styles.backButton}`} type="button" onClick={onBack} disabled={verified}>
+      <button className={`${styles.textButton} ${styles.backButton}`} type="button" onClick={onBack} disabled={pending}>
         <span aria-hidden="true">← </span>Back to sign in
       </button>
     </form>

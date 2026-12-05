@@ -4,11 +4,7 @@ import ChildrenProfilePage from "../children/ChildrenProfilePage";
 
 export default function CaretakerChildProfilePage({
   getChild,
-  localChildren = [],
   requestChildRemoval,
-  requests,
-  users,
-  payChildPaymentRecord,
   addAuthorizedCaretaker,
   removeAuthorizedCaretaker,
 }) {
@@ -23,15 +19,7 @@ export default function CaretakerChildProfilePage({
     getChild(firstName, lastName)
       .then((result) => {
         if (active) {
-          const localChild = localChildren.find((item) =>
-            item.firstName === result.firstName && item.lastName === result.lastName);
-          setChild({
-            ...localChild,
-            ...result,
-            childId: localChild?.childId || result.childId,
-            paymentInfo: localChild?.paymentInfo || result.paymentInfo,
-            attendanceRecords: localChild?.attendanceRecords || result.attendanceRecords,
-          });
+          setChild(result);
           setError("");
         }
       })
@@ -42,7 +30,7 @@ export default function CaretakerChildProfilePage({
         if (active) setIsLoading(false);
       });
     return () => { active = false; };
-  }, [firstName, lastName, getChild, localChildren]);
+  }, [firstName, lastName, getChild]);
 
   if (isLoading) return <p role="status">Loading child profile...</p>;
   if (error || !child) {
@@ -54,31 +42,18 @@ export default function CaretakerChildProfilePage({
     );
   }
 
-  function applyUpdatedChild(result) {
-    setChild((current) => ({
-      ...current,
-      ...result,
-      childId: current?.childId || result.childId,
-      paymentInfo: current?.paymentInfo || result.paymentInfo,
-      attendanceRecords: current?.attendanceRecords || result.attendanceRecords,
-    }));
-  }
-
   return (
     <ChildrenProfilePage
       children={[child]}
-      users={users}
-      requests={requests}
       requestChildRemoval={(request) => requestChildRemoval(
         request.firstName,
         request.lastName,
       )}
-      payChildPaymentRecord={payChildPaymentRecord}
       addChildCaretaker={async (_childId, caretaker) => {
-        applyUpdatedChild(await addAuthorizedCaretaker(firstName, lastName, caretaker));
+        setChild(await addAuthorizedCaretaker(firstName, lastName, caretaker));
       }}
       removeChildCaretaker={async (_childId, caretaker) => {
-        applyUpdatedChild(await removeAuthorizedCaretaker(firstName, lastName, caretaker));
+        setChild(await removeAuthorizedCaretaker(firstName, lastName, caretaker));
       }}
       basePath="/caretaker/children"
     />

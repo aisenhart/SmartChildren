@@ -1,29 +1,30 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../helpers/api";
 
-export default function useCaretakerChildren() {
-  const [children, setChildren] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  const refreshChildren = useCallback(async (showLoading = true) => {
-    if (showLoading) setIsLoading(true);
-    try {
-      const result = await apiRequest("/api/caretaker/children");
-      setChildren(result ?? []);
-      setError("");
-      return result ?? [];
-    } catch (requestError) {
-      setError(requestError.message || "Unable to load children.");
-      throw requestError;
-    } finally {
-      if (showLoading) setIsLoading(false);
-    }
-  }, []);
+export default function useCaretakerChildren(listRoute) {
+  const [result, setResult] = useState(null);
+  const [revision, setRevision] = useState(0);
+  const refreshChildren = useCallback(() => setRevision((value) => value + 1), []);
 
   useEffect(() => {
-    refreshChildren().catch(() => {});
-  }, [refreshChildren]);
+    setResult(null);
+    if (!listRoute) return;
+    let active = true;
+    apiRequest("/api/caretaker/children")
+      .then((children) => {
+        if (active) setResult({ listRoute, revision, children });
+      })
+      .catch((error) => {
+        if (active) setResult({ listRoute, revision, error: error.message || "Unable to load children." });
+      });
+    window.addEventListener("focus", refreshChildren);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refreshChildren);
+    };
+  }, [listRoute, revision, refreshChildren]);
+
+  const current = result && result.listRoute === listRoute && result.revision === revision ? result : null;
 
   const searchChild = useCallback(async (firstName = "", lastName = "") => {
     const params = new URLSearchParams();
@@ -55,23 +56,21 @@ export default function useCaretakerChildren() {
       `/api/caretaker/children/${encodeURIComponent(firstName)}/${encodeURIComponent(lastName)}/caretakers`,
       { method: "POST", body: { caretaker } },
     );
-    await refreshChildren(false);
     return apiRequest(`/api/caretaker/children/${encodeURIComponent(firstName)}/${encodeURIComponent(lastName)}`);
-  }, [refreshChildren]);
+  }, []);
 
   const removeAuthorizedCaretaker = useCallback(async (firstName, lastName, caretaker) => {
     await apiRequest(
       `/api/caretaker/children/${encodeURIComponent(firstName)}/${encodeURIComponent(lastName)}/caretakers/${encodeURIComponent(caretaker.firstName)}/${encodeURIComponent(caretaker.lastName)}`,
       { method: "DELETE" },
     );
-    await refreshChildren(false);
     return apiRequest(`/api/caretaker/children/${encodeURIComponent(firstName)}/${encodeURIComponent(lastName)}`);
-  }, [refreshChildren]);
+  }, []);
 
   return {
-    children,
-    isLoading,
-    error,
+    children: current?.children ?? [],
+    isLoading: !current,
+    error: current?.error,
     refreshChildren,
     searchChild,
     getChild,

@@ -1,3 +1,9 @@
+export function formatBillingDate(value) {
+  if (!value) return "—";
+  const [date] = value.split(/[T ]/);
+  return date.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$2/$3/$1");
+}
+
 function paymentDateValue(value) {
   const date = String(value || "").trim();
 

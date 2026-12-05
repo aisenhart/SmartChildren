@@ -1,37 +1,18 @@
-# Smart Children frontend
+# Smart Children
 
+## Run locally
 
-## Run it
+Start MySQL. On first use, run `npm install` from the project root, then follow the [backend setup](backend/README.md) and [database setup](database/README.md).
 
-```sh
-npm install
-npm run dev
-```
+Run these commands in separate terminals from the project root.
 
-Open the local URL shown by Vite with the [backend API running](backend/README.md#configure-and-run-the-backend).
+| Terminal | Command |
+| --- | --- |
+| Backend | `npm run backend` |
+| Frontend | `npm run frontend` |
 
-## Sign-in demo
+Open the URL printed in the frontend terminal.
 
-To sign in, use an account from the [optional database seed](database/README.md#load-the-optional-test-data) from `backend/seed-credentials.csv` and enter the demo verification code `123456`. On first login, change the temporary password.
+## Sign in
 
-## Build it
-
-```sh
-npm run build
-```
-
-The frontend uses React, Vite, React Router, and plain CSS.
-
-## Project structure
-
-- `src/App.jsx`: application routes and login state.
-- `src/layouts/`: admin portal layout and its routes.
-- `src/pages/`: page components and their CSS modules; related user pages live in `users/`.
-- `src/components/`: reusable interface components and their CSS modules.
-- `src/hooks/`: shared state logic, including user updates and browser storage.
-- `src/data/`: sample user records.
-- `src/styles.css`: global styles.
-- `public/`: static images served directly by Vite.
-- `docs/`: project reference documents.
-
-`dist/` contains generated production files, and `node_modules/` contains installed dependencies. Both are ignored by Git.
+Seeded usernames and temporary passwords are in `backend/seed-credentials.csv`. Newly approved accounts get their credentials in the backend terminal. Enter your credentials, then the four-digit code from that terminal. On first login, change your temporary password.

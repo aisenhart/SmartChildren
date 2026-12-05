@@ -1,19 +1,20 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AttendanceTable, { attendanceLabels } from "../../components/AttendanceTable";
 import PastAttendanceTable from "../../components/PastAttendanceTable";
 import AttendancePagination from "../../components/AttendancePagination";
 import AttendanceDialog from "../../components/AttendanceDialog";
-import { attendanceStatus, formatDate, localDate, pastAttendance, visitsForDate } from "../../helpers/attendance";
+import { attendanceStatus, formatDate, localDate } from "../../helpers/attendance";
+import { apiRequest } from "../../helpers/api";
 import styles from "./Attendance.module.css";
 import tableStyles from "../../components/AttendanceTable.module.css";
 
-export default function AttendancePage({ children, recordAttendance }) {
-  const today = localDate();
-  const yesterday = new Date();
+export default function AttendancePage({ today, children, recordAttendance, refreshRoster }) {
+  const yesterday = new Date(`${today}T12:00:00`);
   yesterday.setDate(yesterday.getDate() - 1);
   const [activeTab, setActiveTab] = useState("current");
   const [pastDate, setPastDate] = useState("");
-  const [pastFiltersApplied, setPastFiltersApplied] = useState(false);
+  const [appliedFilters, setAppliedFilters] = useState(null);
+  const [history, setHistory] = useState(null);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
@@ -24,9 +25,20 @@ export default function AttendancePage({ children, recordAttendance }) {
   const dateError = isPast && pastDate >= today ? "Choose a date before today." : "";
   const query = search.trim().toLowerCase();
   const hasPastFilters = Boolean(query || pastDate);
-  const showResults = !isPast || (pastFiltersApplied && hasPastFilters && !dateError);
+  const showResults = !isPast || Boolean(appliedFilters && !dateError);
+  const waitingForHistory = isPast && appliedFilters && history?.filters !== appliedFilters;
+  const historyError = isPast && history?.filters === appliedFilters && history?.error;
+  useEffect(() => {
+    if (!appliedFilters) return;
+    let active = true;
+    const params = new URLSearchParams(appliedFilters);
+    apiRequest(`/api/staff/attendance?${params}`)
+      .then((rows) => { if (active) setHistory({ filters: appliedFilters, rows }); })
+      .catch((error) => { if (active) setHistory({ filters: appliedFilters, error: error.message }); });
+    return () => { active = false; };
+  }, [appliedFilters]);
   const dailyRows = children.map((child) => {
-    const visits = visitsForDate(child.attendanceRecords, today);
+    const visits = child.attendanceRecords;
     return { child, visits, status: attendanceStatus(visits, today) };
   });
 
@@ -43,18 +55,14 @@ export default function AttendancePage({ children, recordAttendance }) {
     a.child.dateOfBirth.localeCompare(b.child.dateOfBirth)
   );
 
-  const rows = isPast
-    ? showResults ? pastAttendance(children, pastDate).filter(({ child }) =>
-      `${child.firstName} ${child.lastName}`.toLowerCase().includes(query)
-    ) : []
-    : currentRows;
+  const rows = isPast ? (history?.filters === appliedFilters ? history?.rows || [] : []) : currentRows;
   const totalPages = Math.ceil(rows.length / 5) || 1;
   const page = Math.min(currentPage, totalPages);
   const hasFilters = Boolean(search || (isPast ? pastDate : status !== "all"));
 
   function changeTab(tab) {
     setActiveTab(tab);
-    setPastFiltersApplied(false);
+    setAppliedFilters(null);
     setCurrentPage(1);
     setSuccess("");
   }
@@ -73,7 +81,7 @@ export default function AttendancePage({ children, recordAttendance }) {
     setSearch("");
     setStatus("all");
     setPastDate("");
-    setPastFiltersApplied(false);
+    setAppliedFilters(null);
     setCurrentPage(1);
     setSuccess("");
   }
@@ -81,7 +89,7 @@ export default function AttendancePage({ children, recordAttendance }) {
   function applyFilters(event) {
     event.preventDefault();
     if (!isPast || !hasPastFilters || dateError) return;
-    setPastFiltersApplied(true);
+    setAppliedFilters({ name: search.trim(), date: pastDate });
     setCurrentPage(1);
   }
 
@@ -121,7 +129,7 @@ export default function AttendancePage({ children, recordAttendance }) {
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value);
-                setPastFiltersApplied(false);
+                setAppliedFilters(null);
                 setCurrentPage(1);
                 setSuccess("");
               }}
@@ -139,7 +147,7 @@ export default function AttendancePage({ children, recordAttendance }) {
                 aria-describedby="attendance-date-help"
                 onChange={(event) => {
                   setPastDate(event.target.value);
-                  setPastFiltersApplied(false);
+                  setAppliedFilters(null);
                   setCurrentPage(1);
                 }}
               />
@@ -163,13 +171,14 @@ export default function AttendancePage({ children, recordAttendance }) {
             <button type="submit" disabled={!hasPastFilters || Boolean(dateError)}>Apply filters</button>
           )}
           {hasFilters && <button type="button" onClick={clearFilters}>Clear filters</button>}
+          {!isPast && <button type="button" onClick={refreshRoster}>Refresh roster</button>}
         </form>
         {isPast && (
           <p id="attendance-date-help" className={dateError ? styles.error : styles.hint} role={dateError ? "alert" : undefined}>
             {dateError || "Enter a child's name or choose a past date, then apply filters to view visits."}
           </p>
         )}
-        {showResults && <div className={styles.summary}>
+        {showResults && !waitingForHistory && !historyError && <div className={styles.summary}>
           <p role="status">
             {rows.length} {isPast ? (rows.length === 1 ? "visit" : "visits") : (rows.length === 1 ? "child" : "children")} found
           </p>
@@ -177,7 +186,7 @@ export default function AttendancePage({ children, recordAttendance }) {
         </div>}
         {success && <p className={styles.success} role="status">{success}</p>}
         <section className={tableStyles.panel} aria-label="Attendance results">
-          {!showResults ? (
+          {waitingForHistory ? <p role="status">Loading attendance…</p> : historyError ? <p role="alert">{historyError}</p> : !showResults ? (
             <div className={styles.empty}>
               <h2>Apply filters to view past attendance</h2>
               <p>Search by child or choose a past date, then select Apply filters.</p>
@@ -192,7 +201,7 @@ export default function AttendancePage({ children, recordAttendance }) {
                   date={today}
                   onAction={(child, action) => {
                     setSuccess("");
-                    setPendingAction({ child, action, date: localDate() });
+                    setPendingAction({ child, action, date: today });
                   }}
                 />
               )}

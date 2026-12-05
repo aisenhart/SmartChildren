@@ -10,7 +10,7 @@ export default function LoginPage({ logIn }) {
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [needsVerification, setNeedsVerification] = useState(false);
-  const [pendingUser, setPendingUser] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
   const [requestingAccount, setRequestingAccount] = useState(false);
 
   async function handleLogin(event) {
@@ -20,23 +20,16 @@ export default function LoginPage({ logIn }) {
       return;
     }
 
+    if (submitting) return;
+    setSubmitting(true);
     try {
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
-      });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        setMessage(response.status === 401 ? "The username or password is incorrect." : body.error || "Unable to sign in.");
-        return;
-      }
-      setPendingUser(await response.json());
-    } catch {
-      setMessage("Cannot reach the server. Please try again.");
+      await apiRequest("/api/auth/login", { method: "POST", body: { username, password } });
+    } catch (error) {
+      setMessage(error.message || "Cannot reach the server. Please try again.");
       return;
+    } finally {
+      setSubmitting(false);
     }
-
     setPassword("");
     setMessage("");
     setNeedsVerification(true);
@@ -49,7 +42,6 @@ export default function LoginPage({ logIn }) {
       // Returning to the login form should not depend on network availability.
     }
     setNeedsVerification(false);
-    setPendingUser(null);
   }
 
   return (
@@ -71,11 +63,12 @@ export default function LoginPage({ logIn }) {
         {requestingAccount ? (
           <AccountRequestForm onBack={() => setRequestingAccount(false)} />
         ) : needsVerification ? (
-          <TwoFactorForm username={pendingUser.username} onVerified={() => logIn(pendingUser)} onBack={backToLogin} />
+          <TwoFactorForm username={username} onVerified={logIn} onBack={backToLogin} />
         ) : (
           <LoginForm
             message={message}
             onPasswordChange={setPassword}
+            submitting={submitting}
             onSubmit={handleLogin}
             onUsernameChange={setUsername}
             password={password}

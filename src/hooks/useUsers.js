@@ -29,37 +29,18 @@ export default function useUsers() {
     refreshUsers().catch(() => {});
   }, []);
 
-  async function updateUser(firstName, lastName, changes) {
-    const user = users.find((item) => item.firstName === firstName && item.lastName === lastName);
-    if (!user) throw new Error("User account was not found.");
-
-    await apiRequest(`/api/admin/accounts/${encodeURIComponent(user.username)}/profile`, {
-      method: "PATCH",
-      body: {
-        phone: changes.phone ?? user.phone,
-        mailingAddress: changes.address ?? user.mailingAddress ?? user.address ?? "",
-      },
+  async function updateUser(username, changes) {
+    await apiRequest(`/api/admin/accounts/${encodeURIComponent(username)}/profile`, {
+      method: "PATCH", body: changes,
     });
-    setUsers((current) => current.map((item) => item.username === user.username
-      ? {
-        ...item,
-        phone: changes.phone ?? item.phone,
-        address: changes.address ?? item.address,
-        mailingAddress: changes.address ?? item.mailingAddress,
-      }
+    setUsers((current) => current.map((item) => item.username === username
+      ? { ...item, ...changes, address: changes.mailingAddress ?? item.address }
       : item));
   }
 
-  async function removeUser(firstName, lastName) {
-    const user = users.find((item) => item.firstName === firstName && item.lastName === lastName);
-    if (!user) throw new Error("User account was not found.");
-    if (user.role === "Administrator") throw new Error("Administrator accounts cannot be removed.");
-
-    await apiRequest(`/api/admin/accounts/${encodeURIComponent(user.username)}/archive`, { method: "PATCH" });
-    setUsers((current) => current.map((item) => item.username === user.username
-      ? { ...item, isArchived: true }
-      : item));
+  async function requestRemoval(username) {
+    await apiRequest(`/api/admin/accounts/${encodeURIComponent(username)}/removal-requests`, { method: "POST" });
   }
 
-  return { users, updateUser, storageError, isLoading, refreshUsers, removeUser };
+  return { users, updateUser, storageError, isLoading, refreshUsers, requestRemoval };
 }

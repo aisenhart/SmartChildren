@@ -12,8 +12,8 @@ const addressFields = [
 ];
 
 export default function EditUserPage({ users, updateUser }) {
-  const { firstName, lastName } = useParams();
-  const user = users.find((item) => item.firstName === firstName && item.lastName === lastName);
+  const { username } = useParams();
+  const user = users.find((item) => item.username === username);
 
   if (!user || user.isArchived) {
     return (
@@ -36,10 +36,16 @@ function EditUserForm({ user, updateUser }) {
   const [touched, setTouched] = useState({});
   const [saveError, setSaveError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
-  const profilePath = `/admin/users/${encodeURIComponent(user.firstName)}/${encodeURIComponent(user.lastName)}`;
+  const profilePath = `/admin/users/${encodeURIComponent(user.username)}`;
   const canEditPhone = user.role !== "Administrator";
   const canEditAddress = user.role === "Caretaker";
-  const { changes, errors } = validateUserContact({ email, phone, address }, user.role);
+  const { changes, errors: validationErrors } = validateUserContact({ email, phone, address }, user.role);
+  const originalAddress = parseMailingAddress(user.address ?? "");
+  const emailChanged = email.trim() !== user.email;
+  const phoneChanged = canEditPhone && phone !== formatPhoneNumber(user.phone ?? "");
+  const addressChanged = canEditAddress && addressFields.some(({ name }) => address[name] !== originalAddress[name]);
+  const errors = Object.fromEntries(Object.entries(validationErrors).filter(([field]) =>
+    field === "email" ? emailChanged : field === "phone" ? phoneChanged : addressChanged));
   const emailError = touched.email && errors.email;
   const phoneError = touched.phone && errors.phone;
 
@@ -64,7 +70,11 @@ function EditUserForm({ user, updateUser }) {
     setIsSaving(true);
     setSaveError("");
     try {
-      await updateUser(user.firstName, user.lastName, changes);
+      const fields = {};
+      if (emailChanged) fields.email = changes.email;
+      if (phoneChanged) fields.phone = changes.phone;
+      if (addressChanged) fields.mailingAddress = changes.address;
+      if (Object.keys(fields).length) await updateUser(user.username, fields);
       navigate(profilePath, { replace: true, state: { saved: true } });
     } catch (error) {
       setSaveError(error.message || "Unable to save profile changes.");
@@ -77,7 +87,6 @@ function EditUserForm({ user, updateUser }) {
     <div className={`${styles.page} ${styles.profilePage}`}>
       <Link to={profilePath}>Back to profile</Link>
       <h1>Edit {user.username}</h1>
-      <p>Phone and mailing address can be changed. Email is read-only.</p>
 
       <form className={`${styles.panel} ${styles.form}`} onSubmit={saveChanges} noValidate>
         <div className={styles.field}>
@@ -88,7 +97,9 @@ function EditUserForm({ user, updateUser }) {
             type="email"
             autoComplete="email"
             spellCheck={false}
-            readOnly
+            required
+            maxLength={254}
+            onChange={(event) => setEmail(event.target.value)}
             aria-invalid={Boolean(emailError)}
             aria-describedby={emailError ? "email-error" : undefined}
             value={email}

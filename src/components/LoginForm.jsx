@@ -8,6 +8,7 @@ export default function LoginForm({
   onUsernameChange,
   onPasswordChange,
   onSubmit,
+  submitting,
   onRequestAccount,
   autoFocus = false,
 }) {
@@ -38,7 +39,6 @@ export default function LoginForm({
     <form className={styles.loginBox} onSubmit={onSubmit}>
       <h2 className={styles.loginTitle}>Welcome to Smart Children</h2>
       <h3 className={styles.loginSubtitle}>Sign in to access your workspace</h3>
-      <p className={styles.demoLogin}>Demo logins: admin / admin123, amorgan23 / staff123, or jrivera44 / caretaker123</p>
 
       {message && <p className={styles.errorMessage} role="alert">{message}</p>}
 
@@ -82,8 +82,8 @@ export default function LoginForm({
         )}
       </div>
 
-      <button className={styles.primaryButton} type="submit">Sign in</button>
-      <button type="button" onClick={onRequestAccount}>Request an account</button>
+      <button className={styles.primaryButton} type="submit" disabled={submitting}>{submitting ? "Signing in..." : "Sign in"}</button>
+      <button type="button" onClick={onRequestAccount} disabled={submitting}>Request an account</button>
     </form>
   );
 }
