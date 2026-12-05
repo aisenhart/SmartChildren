@@ -24,13 +24,21 @@ test("every primary caretaker can submit with their original Sheet mailing addre
 });
 
 test("optional secondary profiles are validated, normalized and submitted without UI keys", () => {
-  const contact = { key: 1, firstName: " Jean ", lastName: "O'Neil", phone: "564-555-1212", email: "jean@example.com", mailingAddress: "18 Lake St" };
+  const contact = { key: 1, firstName: " Jean ", lastName: "O'Neil", phone: primary.phone, email: primary.email, mailingAddress: primary.address };
   const submission = validateAdmission({ ...draft, additionalCaretakers: [contact] }, primary, asOf);
   assert.deepEqual(submission.errors, {});
-  assert.deepEqual(submission.request.additionalCaretakers, [{ firstName: "Jean", lastName: "O'Neil", phone: "5645551212", email: "jean@example.com", mailingAddress: "18 Lake St" }]);
+  assert.deepEqual(submission.request.additionalCaretakers, [{ firstName: "Jean", lastName: "O'Neil", phone: "5645552345", email: "riley@example.com", mailingAddress: "250 Lake St, Seattle WA 98103" }]);
   const duplicate = validateAdmission({ ...draft, additionalCaretakers: [contact, contact] }, primary, asOf);
   assert.ok(duplicate.errors["additionalCaretakers.1.firstName"]);
   assert.deepEqual(validateAdmission(draft, primary, asOf).request.additionalCaretakers, []);
+});
+
+test("admission accepts valid dates of birth at any age", () => {
+  for (const dateOfBirth of ["2026-12-01", "2020-10-01", "1900-01-01"]) {
+    assert.equal(validateAdmission({ ...draft, dateOfBirth }, primary, asOf).errors.dateOfBirth, undefined);
+  }
+  assert.equal(validateAdmission({ ...draft, dateOfBirth: "2025-02-30" }, primary, asOf).errors.dateOfBirth,
+    "Enter a valid date of birth.");
 });
 
 test("name validation follows the server's character and length limits", () => {

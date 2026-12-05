@@ -28,11 +28,6 @@ function normalizeDateOfBirth(value) {
   if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
     throw httpError(400, 'A valid date of birth is required');
   }
-  const today = new Date();
-  let age = today.getUTCFullYear() - parsed.getUTCFullYear();
-  if (today.getUTCMonth() < parsed.getUTCMonth() ||
-      (today.getUTCMonth() === parsed.getUTCMonth() && today.getUTCDate() < parsed.getUTCDate())) age -= 1;
-  if (age < 2 || age >= 6) throw httpError(400, 'Children must be two through five years old at admission');
   return date;
 }
 
@@ -145,16 +140,8 @@ export async function createChildEnrollmentRequest(requestData, actorUsername) {
   if (!primary) throw httpError(403, 'An active caretaker account is required');
   const contacts = requestData.additionalCaretakers === undefined ? [] : requestData.additionalCaretakers;
   if (!Array.isArray(contacts)) throw httpError(400, 'Additional caretakers must be a list');
-  const additionalCaretakers = contacts.map(normalizeCaretaker);
-  const nameKey = (first, last) => JSON.stringify([first.toLowerCase(), last.toLowerCase()]);
-  const names = new Set([nameKey(primary.FirstName, primary.LastName)]);
-  const emails = new Set([primary.Email.toLowerCase()]);
-  for (const person of additionalCaretakers) {
-    const key = nameKey(person.firstName, person.lastName);
-    const email = person.email.toLowerCase();
-    if (names.has(key) || emails.has(email)) throw httpError(400, 'Each caretaker may appear only once');
-    names.add(key);
-    emails.add(email);
+  if (contacts.length) {
+    throw httpError(400, 'Secondary caretakers can be added after the child enrollment is approved');
   }
 
   try {
@@ -163,7 +150,6 @@ export async function createChildEnrollmentRequest(requestData, actorUsername) {
       lastName,
       dateOfBirth,
       primaryCaretaker: { firstName: primary.FirstName, lastName: primary.LastName },
-      additionalCaretakers,
     });
     return {
       requestId: JSON.stringify([firstName, lastName, request.createdOn]),
@@ -210,7 +196,7 @@ export async function getChildRequestsQueue() {
         status: row.Status,
         primaryCaretaker,
         requestCreatedBy: primaryCaretaker,
-        additionalCaretakers: row.RequestType === 'New' ? (row.AdditionalCaretakers || []) : [],
+        additionalCaretakers: [],
       });
     }
     if (row.RequestType === 'Remove' && row.SecondaryFirstName) {

@@ -229,10 +229,9 @@ export async function addChildEnrollmentRequest(request) {
 
     await connection.execute(
       `INSERT INTO CHILD_ENROLLMENT_REQUEST
-         (ChildFirstName, ChildLastName, DateOfBirth, PrimaryFirstName, PrimaryLastName, RequestType, AdditionalCaretakers)
-       VALUES (?, ?, ?, ?, ?, 'New', ?)`,
-      [request.firstName, request.lastName, request.dateOfBirth, request.primaryCaretaker.firstName, request.primaryCaretaker.lastName,
-        JSON.stringify(request.additionalCaretakers || [])]);
+         (ChildFirstName, ChildLastName, DateOfBirth, PrimaryFirstName, PrimaryLastName, RequestType)
+       VALUES (?, ?, ?, ?, ?, 'New')`,
+      [request.firstName, request.lastName, request.dateOfBirth, request.primaryCaretaker.firstName, request.primaryCaretaker.lastName]);
 
     const [[created]] = await connection.execute(
       `SELECT DATE_FORMAT(CreatedOn, '%Y-%m-%d %H:%i:%s') AS CreatedOn
@@ -296,7 +295,7 @@ export async function getChildRequestsQueue() {
             DATE_FORMAT(r.DateOfBirth, '%Y-%m-%d') AS DateOfBirth,
             r.PrimaryFirstName, r.PrimaryLastName, r.RequestType,
             r.Status, DATE_FORMAT(r.CreatedOn, '%Y-%m-%d %H:%i:%s') AS CreatedOn,
-            c.Email, c.Phone, c.MailingAddress, r.AdditionalCaretakers,
+            c.Email, c.Phone, c.MailingAddress,
             secondary.FirstName AS SecondaryFirstName, secondary.LastName AS SecondaryLastName,
             secondary.Email AS SecondaryEmail, secondary.Phone AS SecondaryPhone,
             secondary.MailingAddress AS SecondaryAddress
@@ -318,7 +317,7 @@ export async function processChildEnrollmentRequest(request, status) {
   return inTransaction(async (connection) => {
     const [[storedRequest]] = await connection.execute(
       `SELECT ChildFirstName, ChildLastName, DATE_FORMAT(DateOfBirth, '%Y-%m-%d') AS DateOfBirth,
-              PrimaryFirstName, PrimaryLastName, RequestType, Status, AdditionalCaretakers
+              PrimaryFirstName, PrimaryLastName, RequestType, Status
        FROM CHILD_ENROLLMENT_REQUEST
        WHERE ChildFirstName = ? AND ChildLastName = ? AND CreatedOn = ? FOR UPDATE`,
       [request.firstName, request.lastName, request.createdOn]);
@@ -327,15 +326,12 @@ export async function processChildEnrollmentRequest(request, status) {
 
     if (status === 'Approved' && storedRequest.RequestType === 'New') {
       const [[primary]] = await connection.execute(
-        `SELECT cp.Username, TIMESTAMPDIFF(YEAR, ?, CURRENT_DATE) AS ChildAge
+        `SELECT cp.Username
          FROM CARETAKER_PROFILE cp JOIN USER_ACCOUNT a ON a.Username = cp.Username
          WHERE cp.FirstName = ? AND cp.LastName = ? AND cp.IsArchived = FALSE
            AND a.IsArchived = FALSE AND a.Role = 'Caretaker' FOR UPDATE`,
-        [storedRequest.DateOfBirth, storedRequest.PrimaryFirstName, storedRequest.PrimaryLastName]);
+        [storedRequest.PrimaryFirstName, storedRequest.PrimaryLastName]);
       if (!primary) throw httpError(409, 'The primary caretaker is no longer active.');
-      if (primary.ChildAge < 2 || primary.ChildAge >= 6) {
-        throw httpError(409, 'This child must be two through five years old when staff approve admission.');
-      }
       const returningChild = await lockEnrollmentIdentity(connection, storedRequest.ChildFirstName, storedRequest.ChildLastName,
         storedRequest.DateOfBirth, storedRequest.PrimaryFirstName, storedRequest.PrimaryLastName);
       if (returningChild) {
@@ -357,10 +353,6 @@ export async function processChildEnrollmentRequest(request, status) {
          ON DUPLICATE KEY UPDATE IsPrimaryCaretaker = TRUE, IsArchived = FALSE, ArchivedOn = NULL`,
         [storedRequest.ChildFirstName, storedRequest.ChildLastName,
           storedRequest.PrimaryFirstName, storedRequest.PrimaryLastName]);
-      for (const person of storedRequest.AdditionalCaretakers || []) {
-        await linkSecondaryCaretaker(connection, primary.Username, storedRequest.ChildFirstName,
-          storedRequest.ChildLastName, person);
-      }
     } else if (status === 'Approved' && storedRequest.RequestType === 'Remove') {
       const childKey = [storedRequest.ChildFirstName, storedRequest.ChildLastName];
       await connection.execute('SELECT FirstName FROM CHILD WHERE FirstName = ? AND LastName = ? FOR UPDATE', childKey);

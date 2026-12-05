@@ -4,7 +4,6 @@ import styles from "./SideMenu.module.css";
 export default function SideMenu({ currentUser, logOut, onOpenPasswordModal, role = "Administrator", isPrimaryCaretaker = false }) {
   const isStaff = role === "Staff";
   const isCaretaker = role === "Caretaker";
-  const profilePath = role === "Administrator" ? `/admin/users/${encodeURIComponent(currentUser.username)}` : `/${role.toLowerCase()}/profile`;
 
   function links() {
     if (isStaff) {
@@ -116,12 +115,6 @@ export default function SideMenu({ currentUser, logOut, onOpenPasswordModal, rol
         <span>Signed in as</span>
         <strong>{[currentUser.firstName, currentUser.lastName].filter(Boolean).join(" ") || currentUser.username}</strong>
         <span>{currentUser.username}</span>
-        <NavLink
-          className={({ isActive }) => `${styles.profileLink} ${isActive ? styles.profileLinkActive : ""}`}
-          to={profilePath}
-        >
-          View Profile
-        </NavLink>
       </section>
 
       <nav className={styles.nav}>{links()}</nav>

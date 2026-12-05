@@ -67,7 +67,7 @@ When you sign in, enter the four digit code printed in the backend terminal. The
 - `GET /api/caretaker/children/:firstName/:lastName` — returns an active child's profile and caretaker details only to that child's primary caretaker.
 - `POST /api/caretaker/children/:firstName/:lastName/caretakers` — accepts `{ "caretaker": { "firstName": "...", "lastName": "...", "email": "...", "phone": "...", "mailingAddress": "..." } }` and creates/reuses a caretaker profile and authorizes it for the child; no user account is required. Only the primary caretaker may add one.
 - `DELETE /api/caretaker/children/:firstName/:lastName/caretakers/:caretakerFirstName/:caretakerLastName` — revokes a secondary caretaker's access; only the primary caretaker may remove one.
-- `POST /api/caretaker/children/enrollment-requests` — creates a pending enrollment request using child details; the signed-in caretaker is used as the primary caretaker.
+- `POST /api/caretaker/children/enrollment-requests` — creates a pending enrollment request using child details; the signed-in caretaker is used as the primary caretaker. Add secondary caretakers to the child after staff approves the enrollment.
 - `POST /api/caretaker/children/:firstName/:lastName/removal-requests` — creates a pending removal request.
 - `GET /api/staff/child-requests` — lists pending enrollment and removal requests for staff review.
 - `PATCH /api/staff/child-requests/:requestId` — accepts `{ "status": "Approved" }` or `{ "status": "Rejected" }`; approval enrolls or archives the child transactionally.
@@ -88,4 +88,3 @@ When you sign in, enter the four digit code printed in the backend terminal. The
 | GET | `/api/caretaker/billing-summary` | Outstanding balance per child for the signed-in primary caretaker |
 | GET | `/api/caretaker/children/:firstName/:lastName/bills` | Family's ledger for that child |
 | POST | `/api/caretaker/children/:firstName/:lastName/bills/:billDate/payments` | Validate a test card and record an installment |
-
