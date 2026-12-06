@@ -73,6 +73,9 @@ test('caretaker ledger preserves installments and applies overpayments to the ne
   assert.equal(first.balanceToBePaid, 0);
   assert.equal(first.paymentId, billDate);
   assert.deepEqual(first.paymentEvents.map((event) => event.amountPaid), [0.1, 10.5]);
+  assert.deepEqual(ledger.paymentHistory[1].creditSources, [{
+    amount: 0.3, paymentId: billDate, dueOn: '2026-10-15', paidOn: '2026-10-03 00:00:00',
+  }]);
 });
 
 test('caretaker dashboard sums each owned bill once and includes children without open bills', async (t) => {

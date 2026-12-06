@@ -136,23 +136,45 @@ export function calculateLedger(rows, adjustments = [], staffView = false) {
   let unappliedCredit = 0;
   for (const bills of families.values()) {
     let running = 0;
-    let credit = 0;
+    const creditSources = [];
     for (const bill of bills) {
       const net = cents(bill.amountDue) - cents(bill.amountPaid);
       running += net;
       bill.runningBalance = running / 100;
-      credit += Math.max(-net, 0);
+      if (net < 0) {
+        creditSources.push({
+          amountRemaining: -net,
+          paymentId: bill.paymentId,
+          dueOn: bill.dueOn,
+          paidOn: bill.paidOn,
+        });
+      }
     }
     // Keep the original receipts on their bills and apply excess to the oldest unpaid bill first.
     for (const bill of bills) {
       const unpaid = Math.max(0, cents(bill.amountDue) - cents(bill.amountPaid));
-      const applied = Math.min(unpaid, credit);
-      credit -= applied;
+      let unpaidRemaining = unpaid;
+      let applied = 0;
+      bill.creditSources = [];
+      for (const source of creditSources) {
+        if (unpaidRemaining === 0) break;
+        const sourceApplied = Math.min(unpaidRemaining, source.amountRemaining);
+        if (sourceApplied === 0) continue;
+        source.amountRemaining -= sourceApplied;
+        unpaidRemaining -= sourceApplied;
+        applied += sourceApplied;
+        bill.creditSources.push({
+          amount: sourceApplied / 100,
+          paymentId: source.paymentId,
+          dueOn: source.dueOn,
+          paidOn: source.paidOn,
+        });
+      }
       bill.creditApplied = applied / 100;
-      bill.balanceToBePaid = (unpaid - applied) / 100;
-      outstanding += unpaid - applied;
+      bill.balanceToBePaid = unpaidRemaining / 100;
+      outstanding += unpaidRemaining;
     }
-    unappliedCredit += credit;
+    unappliedCredit += creditSources.reduce((sum, source) => sum + source.amountRemaining, 0);
   }
   const paymentHistory = [...records.values()];
   return {

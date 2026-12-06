@@ -158,7 +158,15 @@ function StaffPaymentLedger({ paymentHistory, saveBill }) {
                   <td data-label="Amount due">${record.amountDue.toFixed(2)}</td>
                   <td data-label="Last paid">{formatBillingDate(record.paidOn)}</td>
                   <td data-label="Amount paid">${record.amountPaid.toFixed(2)}</td>
-                  <td data-label="Credit applied">${record.creditApplied.toFixed(2)}</td>
+                  <td data-label="Credit applied">
+                    {record.creditSources?.length
+                      ? record.creditSources.map((source, index) => (
+                          <span key={`${source.paymentId}-${source.paidOn}-${index}`}>
+                            ${source.amount.toFixed(2)} applied from {formatBillingDate(source.paidOn)}
+                          </span>
+                        ))
+                      : "$0.00"}
+                  </td>
                   <td data-label="Still due">${record.balanceToBePaid.toFixed(2)}</td>
                   <td data-label="Running family balance">
                     ${Math.abs(record.runningBalance).toFixed(2)}{record.runningBalance < 0 && " credit"}
@@ -185,6 +193,8 @@ export default function ChildrenProfilePage({ children = [], ...actions }) {
 
 function ChildProfile({ child, attendanceLoading, attendanceError, onRetryAttendance, requestChildRemoval, addChildCaretaker, removeChildCaretaker, basePath = "/staff/directory" }) {
   const isCaretakerView = basePath === "/caretaker/children";
+  const primaryCaretakerName = child?.primaryCaretaker?.fullName ||
+    [child?.primaryCaretaker?.firstName, child?.primaryCaretaker?.lastName].filter(Boolean).join(" ");
   const [notice, setNotice] = useState("");
   const [removalOpen, setRemovalOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("overview");
@@ -193,7 +203,7 @@ function ChildProfile({ child, attendanceLoading, attendanceError, onRetryAttend
   const [caretakerErrors, setCaretakerErrors] = useState({});
   const [caretakerActionError, setCaretakerActionError] = useState("");
   const [isSavingCaretaker, setIsSavingCaretaker] = useState(false);
-  const [payment, setPayment] = useState({ paymentId: "", amountPaid: "", nameOnCard: "", cardNumber: "", expiry: "", cvv: "" });
+  const [payment, setPayment] = useState({ paymentId: "", amountPaid: "", nameOnCard: primaryCaretakerName, cardNumber: "", expiry: "", cvv: "" });
   const [paymentErrors, setPaymentErrors] = useState({});
   const [paymentSuccess, setPaymentSuccess] = useState("");
   const [paying, setPaying] = useState(false);
@@ -215,6 +225,11 @@ function ChildProfile({ child, attendanceLoading, attendanceError, onRetryAttend
       .catch((err) => { if (active) setLedgerError(err.message); });
     return () => { active = false; };
   }, [billsPath, reload]);
+
+  useEffect(() => {
+    if (!isCaretakerView || !primaryCaretakerName) return;
+    setPayment((current) => ({ ...current, nameOnCard: primaryCaretakerName }));
+  }, [isCaretakerView, primaryCaretakerName]);
 
   async function saveBill(suffix, method, body) {
     try {
@@ -380,7 +395,7 @@ function ChildProfile({ child, attendanceLoading, attendanceError, onRetryAttend
         amountPaid: payment.amountPaid, expectedAmountPaid: bill.amountPaid,
         nameOnCard: payment.nameOnCard, cardNumber, expiry: payment.expiry, cvv: payment.cvv,
       });
-      setPayment({ paymentId: "", amountPaid: "", nameOnCard: "", cardNumber: "", expiry: "", cvv: "" });
+      setPayment({ paymentId: "", amountPaid: "", nameOnCard: primaryCaretakerName, cardNumber: "", expiry: "", cvv: "" });
       setPaymentErrors({});
       setPaymentSuccess("Demo payment recorded.");
     } catch (err) {
@@ -491,7 +506,7 @@ function ChildProfile({ child, attendanceLoading, attendanceError, onRetryAttend
         {ledger.availableCredit > 0 && <p>Available credit <strong>${ledger.availableCredit.toFixed(2)}</strong></p>}
         <div className={styles.formGrid}><label>Payment Due*<select name="paymentId" value={payment.paymentId} onChange={handlePaymentChange} onBlur={handlePaymentBlur} aria-invalid={paymentErrors.paymentId ? "true" : "false"}><option value="">Select an Open Due</option>{paymentHistory.filter((record) => Number(record.balanceToBePaid) > 0).map((record) => <option key={record.paymentId} value={record.paymentId}>{formatDateDisplay(record.dueOn)} — ${Number(record.balanceToBePaid).toFixed(2)} remaining</option>)}</select>{paymentErrors.paymentId && <span className={styles.fieldError}>{paymentErrors.paymentId}</span>}</label>
         <label>Amount to Pay*<input name="amountPaid" type="number" min="0.01" step="0.01" max={paymentHistory.find((record) => record.paymentId === payment.paymentId)?.balanceToBePaid || undefined} value={payment.amountPaid} onChange={handlePaymentChange} onBlur={handlePaymentBlur} placeholder="Enter any amount or pay in full" aria-invalid={paymentErrors.amountPaid ? "true" : "false"} />{paymentErrors.amountPaid && <span className={styles.fieldError}>{paymentErrors.amountPaid}</span>}<button type="button" onClick={() => { const selectedRecord = paymentHistory.find((record) => record.paymentId === payment.paymentId); if (selectedRecord) setPayment((current) => ({ ...current, amountPaid: Number(selectedRecord.balanceToBePaid).toFixed(2) })); }}>Pay full balance</button></label>
-        <label>Name on Card*<input name="nameOnCard" value={payment.nameOnCard} onChange={handlePaymentChange} onBlur={handlePaymentBlur} autoComplete="off" aria-invalid={paymentErrors.nameOnCard ? "true" : "false"} />{paymentErrors.nameOnCard && <span className={styles.fieldError}>{paymentErrors.nameOnCard}</span>}</label>
+        <label>Name on Card*<input name="nameOnCard" value={payment.nameOnCard} disabled readOnly autoComplete="name" aria-invalid={paymentErrors.nameOnCard ? "true" : "false"} />{paymentErrors.nameOnCard && <span className={styles.fieldError}>{paymentErrors.nameOnCard}</span>}</label>
         <label>Credit Card Number*<input name="cardNumber" inputMode="numeric" autoComplete="off" value={formatCardNumber(payment.cardNumber)} onChange={handlePaymentChange} onBlur={handlePaymentBlur} aria-invalid={paymentErrors.cardNumber ? "true" : "false"} />{paymentErrors.cardNumber && <span className={styles.fieldError}>{paymentErrors.cardNumber}</span>}</label>
         <label>Expiration*<input name="expiry" placeholder="MM/YY" autoComplete="off" value={payment.expiry} onChange={handlePaymentChange} onBlur={handlePaymentBlur} aria-invalid={paymentErrors.expiry ? "true" : "false"} />{paymentErrors.expiry && <span className={styles.fieldError}>{paymentErrors.expiry}</span>}</label>
         <label>Security Code*<input name="cvv" inputMode="numeric" autoComplete="off" value={payment.cvv} onChange={handlePaymentChange} onBlur={handlePaymentBlur} aria-invalid={paymentErrors.cvv ? "true" : "false"} />{paymentErrors.cvv && <span className={styles.fieldError}>{paymentErrors.cvv}</span>}</label>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiRequest } from "../../helpers/api";
+import { formatBillingDate } from "../../helpers/payments";
 import PaymentReceipts from "../../components/PaymentReceipts";
 import styles from "../users/Users.module.css";
 
@@ -75,7 +76,14 @@ export default function ArchivedBillingPage() {
           <tbody>{ledger.paymentHistory.map((bill) => <tr key={bill.paymentId}>
             <td>{bill.dueOn}</td><td>{bill.primaryCaretaker.firstName} {bill.primaryCaretaker.lastName}</td>
             <td>${bill.amountDue.toFixed(2)}</td><td>${bill.amountPaid.toFixed(2)}</td>
-            <td>${bill.creditApplied.toFixed(2)}</td><td>${bill.balanceToBePaid.toFixed(2)}</td>
+            <td>{bill.creditSources?.length
+              ? bill.creditSources.map((source, index) => (
+                  <span key={`${source.paymentId}-${source.paidOn}-${index}`} style={{ display: "block" }}>
+                    ${source.amount.toFixed(2)} - from {formatBillingDate(source.paidOn)}
+                  </span>
+                ))
+              : "$0.00"}</td>
+            <td>${bill.balanceToBePaid.toFixed(2)}</td>
           </tr>)}</tbody>
         </table></div>
         <h3>Receipts</h3><PaymentReceipts bills={ledger.paymentHistory} />

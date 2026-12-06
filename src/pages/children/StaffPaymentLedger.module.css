@@ -60,6 +60,7 @@
 
 .table tbody tr { border-bottom: 1px solid #e9e2d9; }
 .table tbody th, .table tbody td { white-space: nowrap; }
+.table td[data-label="Credit applied"] span { display: block; }
 .table tbody th { font-weight: 600; }
 .table td:last-child, .table th:last-child { padding-left: 18px; }
 .table .action button { padding: 6px 12px; }
