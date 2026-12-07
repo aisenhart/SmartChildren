@@ -5,6 +5,7 @@ import test from 'node:test';
 import express from 'express';
 import { pool } from '../../db.js';
 import routes from '../../routes/index.js';
+import { demoEmail } from '../../services/demoEmail.js';
 
 test('account request and administrator endpoints', async (t) => {
   const app = express();
@@ -28,6 +29,10 @@ test('account request and administrator endpoints', async (t) => {
   let transactionHandler;
   const queries = [];
   const transactionQueries = [];
+  const credentialsEmail = t.mock.method(demoEmail, 'sendAccountCredentials', async () => {});
+  const verificationEmail = t.mock.method(demoEmail, 'sendVerificationCode', async () => {});
+  const consoleLog = t.mock.method(console, 'log', () => {});
+  const transactionEnd = [];
 
   t.mock.method(pool, 'execute', async (sql, params = []) => {
     queries.push({ sql, params });
@@ -40,8 +45,8 @@ test('account request and administrator endpoints', async (t) => {
 
   t.mock.method(pool, 'getConnection', async () => ({
     beginTransaction: async () => {},
-    commit: async () => {},
-    rollback: async () => {},
+    commit: async () => { transactionEnd.push('commit'); },
+    rollback: async () => { transactionEnd.push('rollback'); },
     release: () => {},
     execute: async (sql, params = []) => {
       transactionQueries.push({ sql, params });
@@ -139,12 +144,10 @@ test('account request and administrator endpoints', async (t) => {
     }
   });
 
-  await t.test('an approved account can sign in with its temporary password from the backend console', async () => {
+  await t.test('approval rolls back if delivery fails and the emailed credentials work on retry', async () => {
     sessionRole = 'Administrator';
     const createdOn = new Date('2026-11-29T12:00:00Z');
     let storedPasswordHash;
-    const printed = [];
-    t.mock.method(console, 'log', (message) => printed.push(message));
     transactionHandler = (sql, params) => {
       if (sql.includes('FROM USER_ACCOUNT_REQUEST')) {
         return [[{
@@ -159,16 +162,20 @@ test('account request and administrator endpoints', async (t) => {
       return [{ affectedRows: 1 }];
     };
 
-    const result = await request('POST', '/admin/account-requests/approve', {
-      firstName: 'Mary', lastName: 'Pepper',
-    }, true);
+    const approve = () => request('POST', '/admin/account-requests/approve', { firstName: 'Mary', lastName: 'Pepper' }, true);
+    credentialsEmail.mock.mockImplementationOnce(async () => { throw Object.assign(new Error('Inbox unavailable'), { status: 503 }); });
+    assert.equal((await approve()).status, 503);
+    assert.equal(transactionEnd.at(-1), 'rollback');
+    const result = await approve();
+    assert.equal(transactionEnd.at(-1), 'commit');
     assert.equal(result.status, 200);
     assert.match(result.body.username, /^mpepper\d{2}$/);
     assert.equal(result.body.temporaryPassword, undefined);
-    const prefix = `Smart Children temporary password for "${result.body.username}": `;
-    assert.equal(printed.length, 1);
-    assert.ok(printed[0].startsWith(prefix));
-    const password = printed[0].slice(prefix.length);
+    assert.equal(credentialsEmail.mock.callCount(), 2);
+    const [recipient, username, password] = credentialsEmail.mock.calls.at(-1).arguments;
+    assert.equal(recipient, 'mary@example.com');
+    assert.equal(username, result.body.username);
+    assert.ok(!JSON.stringify(result.body).includes(password));
     assert.ok(/^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])[A-Za-z0-9]+$/.test(password), 'Expected a letters-and-digits temporary password');
     assert.ok(storedPasswordHash.startsWith('$2'));
     assert.ok(transactionQueries.some(({ sql }) => sql.includes("MustChangePassword) VALUES (?, ?, TRUE)")));
@@ -181,6 +188,8 @@ test('account request and administrator endpoints', async (t) => {
     assert.deepEqual(await request('POST', '/auth/login', { username: result.body.username, password }), {
       status: 202, body: { verificationRequired: true },
     });
+    assert.equal(verificationEmail.mock.calls.at(-1).arguments[0], recipient);
+    assert.equal(consoleLog.mock.callCount(), 0);
   });
 
   await t.test('reviews either same-name submission using its exact stored timestamp', async () => {

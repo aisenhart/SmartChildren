@@ -55,7 +55,7 @@ async function lockPendingAccountRequest(connection, firstName, lastName, create
   return requests[0];
 }
 
-export async function approveUserAccountRequest(firstName, lastName, createdOn, passwordHash) {
+export async function approveUserAccountRequest(firstName, lastName, createdOn, passwordHash, sendCredentials) {
   return inTransaction(async (connection) => {
     const request = await lockPendingAccountRequest(connection, firstName, lastName, createdOn);
     const caretaker = request.RequestedRole === 'Caretaker' ? await lockMatchingCaretaker(connection, {
@@ -114,6 +114,8 @@ export async function approveUserAccountRequest(firstName, lastName, createdOn, 
        WHERE FirstName = ? AND LastName = ? AND RequestType = 'New' AND CreatedOn = ?`,
       [username, request.FirstName, request.LastName, request.CreatedOn]);
 
+    // A delivery failure rolls back the approval so the administrator can retry it.
+    await sendCredentials?.(email, username);
     return {
       username,
       firstName: request.FirstName,

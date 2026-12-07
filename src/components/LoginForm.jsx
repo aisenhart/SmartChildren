@@ -38,7 +38,7 @@ export default function LoginForm({
   return (
     <form className={styles.loginBox} onSubmit={onSubmit}>
       <h2 className={styles.loginTitle}>Welcome to Smart Children</h2>
-      <h3 className={styles.loginSubtitle}>Sign in to access your workspace</h3>
+      <p className={styles.loginSubtitle}>Enter your username and password. We’ll email you a sign-in code.</p>
 
       {message && <p className={styles.errorMessage} role="alert">{message}</p>}
 

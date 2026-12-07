@@ -7,25 +7,11 @@ import express from 'express';
 import { pool } from '../../db.js';
 import routes from '../../routes/index.js';
 import { LoginChallenges } from '../../services/loginChallenges.js';
+import { demoEmail } from '../../services/demoEmail.js';
 
-function captureCodes(t) {
-  const output = [];
-  t.mock.method(console, 'log', (...args) => output.push(args));
-  return {
-    count: () => output.length,
-    latest(previousCount) {
-      assert.equal(output.length, previousCount + 1);
-      const args = output.at(-1);
-      assert.equal(args.length, 1);
-      const match = /^Smart Children sign-in code for "alice": (\d{4})$/.exec(args[0]);
-      assert.ok(match, 'The console must contain only the username and four-digit code');
-      return match[1];
-    },
-  };
-}
-
-test('local console verification and password changes', async (t) => {
-  const codes = captureCodes(t);
+test('email verification and password changes', async (t) => {
+  const sendCode = t.mock.method(demoEmail, 'sendVerificationCode', async () => {});
+  const consoleLog = t.mock.method(console, 'log', () => {});
   const app = express();
   app.use(express.json());
   app.use('/api', routes);
@@ -80,14 +66,22 @@ test('local console verification and password changes', async (t) => {
     };
   }
 
+  function deliveredCode(previousCount) {
+    assert.equal(sendCode.mock.callCount(), previousCount + 1);
+    const [recipient, code] = sendCode.mock.calls.at(-1).arguments;
+    assert.equal(recipient, user.Email);
+    assert.match(code, /^\d{4}$/);
+    return code;
+  }
+
   async function login(password = 'Password1') {
-    const before = codes.count();
+    const before = sendCode.mock.callCount();
     const result = await request('/auth/login', { username: 'alice', password });
     assert.equal(result.status, 202);
     assert.deepEqual(result.body, { verificationRequired: true });
     assert.match(result.cookie, /^smart_children_challenge=/);
     assert.ok(result.cookies.some((header) => header.includes('HttpOnly') && header.includes('SameSite=Strict')));
-    return { cookie: result.cookie, code: codes.latest(before) };
+    return { cookie: result.cookie, code: deliveredCode(before) };
   }
 
   await t.test('rejects missing, unknown and incorrect credentials and propagates database failures', async () => {
@@ -98,9 +92,10 @@ test('local console verification and password changes', async (t) => {
     failLookup = true;
     assert.equal((await request('/auth/login', { username: 'alice', password: 'Password1' })).status, 500);
     failLookup = false;
+    assert.equal(sendCode.mock.callCount(), 0);
   });
 
-  await t.test('verifies a single-use console code, gates protected roles, and changes only the session owner password', async () => {
+  await t.test('verifies a single-use emailed code, gates protected roles, and changes only the session owner password', async () => {
     const earlierToken = crypto.randomBytes(32).toString('base64url');
     sessions.add(crypto.createHash('sha256').update(earlierToken).digest('hex'));
     assert.equal((await request('/auth/session', undefined, 'smart_children_verified_session=' + earlierToken)).status, 401);
@@ -130,15 +125,15 @@ test('local console verification and password changes', async (t) => {
     assert.equal((await request('/auth/session', undefined, verified.cookie)).status, 401);
   });
 
-  await t.test('prints a replacement to the backend console after cooldown, replaces old codes and rejects expired or exhausted challenges', async () => {
+  await t.test('emails a replacement after cooldown and rejects superseded, expired or exhausted codes', async () => {
     let now = Date.now();
     t.mock.method(Date, 'now', () => now);
     const { cookie, code } = await login('Updated123');
     assert.equal((await request('/auth/resend', {}, cookie)).status, 429);
     now += 30_001;
-    const before = codes.count();
+    const before = sendCode.mock.callCount();
     assert.equal((await request('/auth/resend', {}, cookie)).status, 204);
-    const replacement = codes.latest(before);
+    const replacement = deliveredCode(before);
     assert.notEqual(replacement, code);
     for (let remaining = 5; remaining > 0; remaining--) {
       assert.equal((await request('/auth/verify', { code }, cookie)).status, 401);
@@ -151,18 +146,13 @@ test('local console verification and password changes', async (t) => {
     user.Email = 'updated@example.com';
     assert.equal((await request('/auth/verify', { code: changed.code }, changed.cookie)).status, 401);
   });
-  await t.test('production does not print verification codes', async () => {
-    const before = codes.count();
-    const environment = process.env.NODE_ENV;
-    try {
-      process.env.NODE_ENV = 'production';
-      assert.equal((await request('/auth/login', { username: 'alice', password: 'Updated123' })).status, 503);
-      assert.equal(codes.count(), before);
-    } finally {
-      if (environment === undefined) delete process.env.NODE_ENV;
-      else process.env.NODE_ENV = environment;
-    }
+  await t.test('a failed sign-in email does not issue a challenge cookie', async () => {
+    sendCode.mock.mockImplementationOnce(async () => { throw Object.assign(new Error('Inbox unavailable'), { status: 503 }); });
+    const result = await request('/auth/login', { username: 'alice', password: 'Updated123' });
+    assert.equal(result.status, 503);
+    assert.equal(result.cookie, undefined);
   });
+  assert.equal(consoleLog.mock.callCount(), 0);
 });
 
 test('pending sign-ins are bounded and forgotten on restart or timeout', () => {

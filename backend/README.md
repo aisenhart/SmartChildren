@@ -25,7 +25,7 @@ npm install --prefix backend
 
 On first setup, copy `.env.example` to `.env` in the `backend` directory. Set `DB_USER` and `DB_PASSWORD` to your local MySQL credentials. Git ignores `.env`.
 
-Start the API from the repository root.
+Start the API and local MailDev inbox from the repository root.
 
 ```sh
 npm run backend
@@ -43,13 +43,13 @@ npm run frontend
 
 Open the local URL printed by Vite. Its `/api` proxy forwards API calls to `http://localhost:5100`, so keep the backend running while using the frontend login.
 
-When you sign in, enter the four digit code printed in the backend terminal. The code expires after five minutes.
+When you sign in, open the [local demo inbox](http://127.0.0.1:1080) and enter the four-digit code emailed to your account. The code expires after five minutes.
 
 ## API
 
-- `POST /api/auth/login` checks the credentials, prints a verification code in the backend terminal, and returns HTTP 202 with a pending-challenge cookie.
+- `POST /api/auth/login` checks the credentials, emails a verification code, and returns HTTP 202 with a pending-challenge cookie.
 - `POST /api/auth/verify` accepts `code` as a four-character digit string. A valid code consumes the challenge and returns the user with an eight-hour HttpOnly session cookie.
-- `POST /api/auth/resend` prints a replacement code in the backend terminal.
+- `POST /api/auth/resend` emails a replacement code.
 - `GET /api/auth/session` — returns the current user from a valid session cookie; used to restore frontend state after a reload.
 - `POST /api/auth/logout` — revokes the current server session and clears its cookie.
 - `POST /api/auth/change-password` accepts `currentPassword` and `newPassword` for the verified session owner. It clears the first-login flag, other sessions, and outstanding verification codes.
@@ -57,7 +57,7 @@ When you sign in, enter the four digit code printed in the backend terminal. The
 - `POST /api/account-removal-requests` queues removal of the signed-in staff member or caretaker.
 - `POST /api/admin/accounts/:username/removal-requests` queues a selected staff or caretaker account.
 - `GET /api/admin/account-requests?type=All|New|Remove` lists pending account requests for administrators, oldest first. `All` includes account creations and removals. Omitting `type` selects `New`.
-- `POST /api/admin/account-requests/approve` accepts `firstName`, `lastName`, and the queue’s `createdOn` timestamp. New account approval returns the username and prints the username and temporary password in the backend terminal. The `type` field selects `New` or `Remove` for both review endpoints.
+- `POST /api/admin/account-requests/approve` accepts `firstName`, `lastName`, and the queue’s `createdOn` timestamp. New account approval emails the username and temporary password to the applicant. The `type` field selects `New` or `Remove` for both review endpoints.
 - `POST /api/admin/account-requests/reject` — rejects the pending request with the supplied `firstName`, `lastName`, and `createdOn`. Both review endpoints continue to accept a name alone when exactly one pending new-account request matches.
 - `PATCH /api/admin/accounts/:username/archive` — approves an existing pending removal and revokes its sessions. A primary caretaker with active children cannot be archived.
 - `PATCH /api/admin/accounts/:username/profile` — updates `phone`, `email`, and caretaker `mailingAddress`. Changing an email invalidates that user’s pending sign-in codes.
