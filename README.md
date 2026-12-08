@@ -15,4 +15,4 @@ Open the URL printed in the frontend terminal.
 
 ## Sign in
 
-Seeded usernames and temporary passwords are in `backend/seed-credentials.csv`. Newly approved accounts get their credentials in the backend terminal. Enter your credentials, then the four-digit code from that terminal. On first login, change your temporary password.
+Seeded usernames and temporary passwords are in `backend/seed-credentials.csv`. Newly approved accounts receive theirs by email. Open the [local demo inbox](http://127.0.0.1:1080) for your four-digit sign-in code. On first login, change your temporary password.

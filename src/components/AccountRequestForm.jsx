@@ -38,7 +38,7 @@ export default function AccountRequestForm({ onBack }) {
     return (
       <section className={styles.loginBox} aria-labelledby="request-sent-title">
         <h1 id="request-sent-title" className={styles.loginTitle}>Account request submitted</h1>
-        <p role="status">Your request is pending administrator approval.</p>
+        <p role="status">After an administrator approves your request, check the <a href="http://127.0.0.1:1080" target="_blank" rel="noreferrer">demo inbox</a> for an email with your username and temporary password.</p>
         <button type="button" onClick={onBack}>Back to sign in</button>
       </section>
     );

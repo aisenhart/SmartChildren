@@ -19,14 +19,14 @@ export default function AdminPortal({ currentUser, logOut, onChangePassword}) {
   const [isModalOpen, setIsModalOpen] = useState(Boolean(currentUser.mustChangePassword));
 
   async function handleApproveRequest(request) {
-    const result = await apiRequest("/api/admin/account-requests/approve", {
+    await apiRequest("/api/admin/account-requests/approve", {
       method: "POST",
       body: { firstName: request.firstName, lastName: request.lastName, createdOn: request.createdOn, type: request.type },
     });
     await Promise.all([queue.onRetry(), refreshUsers().catch(() => {})]);
     return request.type === "Remove"
       ? `Account removal approved for ${request.firstName} ${request.lastName}.`
-      : `Account approved for ${request.firstName} ${request.lastName}. Sign in as ${result.username} with the temporary password printed in the backend terminal.`;
+      : `Account approved for ${request.firstName} ${request.lastName}. Sign-in details were emailed to ${request.email}.`;
   }
 
   async function handleRejectRequest(request) {

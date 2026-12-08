@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import * as loginCredentials from '../repositories/DBInterfaceLoginCredentials.js';
 import * as accounts from '../repositories/DBInterfaceAccounts.js';
 import { LoginChallenges } from './loginChallenges.js';
+import { demoEmail } from './demoEmail.js';
 
 const challenges = new LoginChallenges();
 
@@ -64,11 +65,13 @@ const validToken = (token) => typeof token === 'string' && /^[A-Za-z0-9_-]{43}$/
 const generateToken = () => crypto.randomBytes(32).toString('base64url');
 const challengeError = () => httpError(401, 'This code is invalid or expired. Try again or sign in for a new code.');
 
-function printVerificationCode(username, code) {
-  if (process.env.NODE_ENV === 'production') {
-    throw httpError(503, 'Local sign-in verification is disabled in production');
+async function sendVerificationCode(token, email, code) {
+  try {
+    await demoEmail.sendVerificationCode(email, code);
+  } catch (error) {
+    challenges.cancel(token);
+    throw error;
   }
-  console.log(`Smart Children sign-in code for ${JSON.stringify(username)}: ${code}`);
 }
 
 export async function login(username, password) {
@@ -81,12 +84,7 @@ export async function login(username, password) {
     throw httpError(401, 'The username or password is incorrect.');
   }
   const { token, code } = challenges.start(user);
-  try {
-    printVerificationCode(user.Username, code);
-  } catch (error) {
-    challenges.cancel(token);
-    throw error;
-  }
+  await sendVerificationCode(token, user.Email, code);
   return token;
 }
 
@@ -98,12 +96,7 @@ export async function resendCode(token) {
     throw challengeError();
   }
   const code = challenges.renew(token);
-  try {
-    printVerificationCode(user.Username, code);
-  } catch (error) {
-    challenges.cancel(token);
-    throw error;
-  }
+  await sendVerificationCode(token, user.Email, code);
 }
 
 export async function verifyCode(token, code) {
@@ -241,9 +234,8 @@ export async function approveUserAccountRequest(firstNameInput, lastNameInput, c
   }
   const { temporaryPassword, passwordHash } = await generateTemporaryPassword();
   try {
-    const account = await accounts.approveUserAccountRequest(firstName, lastName, createdOn, passwordHash);
-    console.log(`Smart Children temporary password for ${JSON.stringify(account.username)}: ${temporaryPassword}`);
-    return account;
+    return await accounts.approveUserAccountRequest(firstName, lastName, createdOn, passwordHash,
+      (email, username) => demoEmail.sendAccountCredentials(email, username, temporaryPassword));
   } catch (error) {
     if (error.code === 'ER_DUP_ENTRY') throw httpError(409, 'A user with this name or username already exists');
     throw error;
