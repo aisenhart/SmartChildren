@@ -237,11 +237,6 @@ function ChildProfile({ child, attendanceLoading, attendanceError, onRetryAttend
     return () => { active = false; };
   }, [billsPath, reload]);
 
-  useEffect(() => {
-    if (!isCaretakerView || !primaryCaretakerName) return;
-    setPayment((current) => ({ ...current, nameOnCard: primaryCaretakerName }));
-  }, [isCaretakerView, primaryCaretakerName]);
-
   async function saveBill(suffix, method, body) {
     try {
       const result = await apiRequest(billsPath + suffix, { method, body });
@@ -589,7 +584,11 @@ function ChildProfile({ child, attendanceLoading, attendanceError, onRetryAttend
         {ledger.availableCredit > 0 && <p>Available credit <strong>${ledger.availableCredit.toFixed(2)}</strong></p>}
         <div className={styles.formGrid}><label>Payment Due*<select name="paymentId" value={payment.paymentId} onChange={handlePaymentChange} onBlur={handlePaymentBlur} aria-invalid={paymentErrors.paymentId ? "true" : "false"}><option value="">Select an Open Due</option>{paymentHistory.filter((record) => Number(record.balanceToBePaid) > 0).map((record) => <option key={record.paymentId} value={record.paymentId}>{formatDateDisplay(record.dueOn)} — ${Number(record.balanceToBePaid).toFixed(2)} remaining</option>)}</select>{paymentErrors.paymentId && <span className={styles.fieldError}>{paymentErrors.paymentId}</span>}</label>
         <label>Amount to Pay*<input name="amountPaid" type="number" min="0.01" step="0.01" max={paymentHistory.find((record) => record.paymentId === payment.paymentId)?.balanceToBePaid || undefined} value={payment.amountPaid} onChange={handlePaymentChange} onBlur={handlePaymentBlur} placeholder="Enter any amount or pay in full" aria-invalid={paymentErrors.amountPaid ? "true" : "false"} />{paymentErrors.amountPaid && <span className={styles.fieldError}>{paymentErrors.amountPaid}</span>}<button type="button" onClick={() => { const selectedRecord = paymentHistory.find((record) => record.paymentId === payment.paymentId); if (selectedRecord) setPayment((current) => ({ ...current, amountPaid: Number(selectedRecord.balanceToBePaid).toFixed(2) })); }}>Pay full balance</button></label>
-        <label>Name on Card*<input name="nameOnCard" value={payment.nameOnCard} disabled readOnly autoComplete="name" aria-invalid={paymentErrors.nameOnCard ? "true" : "false"} />{paymentErrors.nameOnCard && <span className={styles.fieldError}>{paymentErrors.nameOnCard}</span>}</label>
+        <label>Name on Card*
+          <input name="nameOnCard" autoComplete="cc-name" maxLength={100} value={payment.nameOnCard}
+            onChange={handlePaymentChange} onBlur={handlePaymentBlur} aria-invalid={Boolean(paymentErrors.nameOnCard)} />
+          {paymentErrors.nameOnCard && <span className={styles.fieldError}>{paymentErrors.nameOnCard}</span>}
+        </label>
         <label>Credit Card Number*<input name="cardNumber" inputMode="numeric" autoComplete="off" value={formatCardNumber(payment.cardNumber)} onChange={handlePaymentChange} onBlur={handlePaymentBlur} aria-invalid={paymentErrors.cardNumber ? "true" : "false"} />{paymentErrors.cardNumber && <span className={styles.fieldError}>{paymentErrors.cardNumber}</span>}</label>
         <label>Expiration*<input name="expiry" placeholder="MM/YY" autoComplete="off" value={payment.expiry} onChange={handlePaymentChange} onBlur={handlePaymentBlur} aria-invalid={paymentErrors.expiry ? "true" : "false"} />{paymentErrors.expiry && <span className={styles.fieldError}>{paymentErrors.expiry}</span>}</label>
         <label>Security Code*<input name="cvv" inputMode="numeric" autoComplete="off" value={payment.cvv} onChange={handlePaymentChange} onBlur={handlePaymentBlur} aria-invalid={paymentErrors.cvv ? "true" : "false"} />{paymentErrors.cvv && <span className={styles.fieldError}>{paymentErrors.cvv}</span>}</label>
