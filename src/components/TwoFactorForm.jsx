@@ -83,7 +83,7 @@ export default function TwoFactorForm({ username, onVerified, onBack }) {
 
       <header className={styles.heading}>
         <h1 id="verification-title">Verify your sign-in</h1>
-        <p>Open the <a href="http://127.0.0.1:1080" target="_blank" rel="noreferrer">demo inbox</a> and enter the four-digit code from your latest sign-in email.</p>
+        <p>Enter the four-digit code we sent to your email.</p>
       </header>
 
       <p className={styles.account}>Signing in as <strong>{username}</strong></p>

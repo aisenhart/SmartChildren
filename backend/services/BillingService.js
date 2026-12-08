@@ -39,8 +39,8 @@ function authorizeTestCard({ nameOnCard, cardNumber, cvv, expiry }) {
     throw httpError(400, 'Enter a current expiration date in MM/YY format');
   }
   const digits = typeof cardNumber === 'string' && cardNumber.replaceAll(' ', '');
-  if (digits === '4000000000000002') throw httpError(402, 'The test card was declined');
-  if (digits !== '4242424242424242') throw httpError(400, 'Use a supported test card for this simulated payment');
+  if (digits === '4000000000000002') throw httpError(402, 'Card declined.');
+  if (digits !== '4242424242424242') throw httpError(400, 'This card is not supported.');
 }
 
 async function findChild(db, firstName, lastName, lock, caretakerUsername) {

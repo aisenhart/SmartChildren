@@ -406,7 +406,7 @@ function ChildProfile({ child, attendanceLoading, attendanceError, onRetryAttend
     }
     if (field === "nameOnCard" && !NAME_PATTERN.test(trimmedValue)) return "Enter a valid name on the card.";
     if (field === "cardNumber" && !["4242424242424242", "4000000000000002"].includes(trimmedValue.replace(/\s/g, ""))) {
-      return "Enter one of the demo card numbers shown above.";
+      return "Check your card number.";
     }
     if (field === "expiry") {
       const match = /^(\d{2})\/(\d{2})$/.exec(trimmedValue);
@@ -443,7 +443,7 @@ function ChildProfile({ child, attendanceLoading, attendanceError, onRetryAttend
       });
       setPayment({ paymentId: "", amountPaid: "", nameOnCard: primaryCaretakerName, cardNumber: "", expiry: "", cvv: "" });
       setPaymentErrors({});
-      setPaymentSuccess("Demo payment recorded.");
+      setPaymentSuccess("Payment successful.");
     } catch (err) {
       setPaymentErrors({ submit: err.message });
     } finally {
@@ -582,8 +582,10 @@ function ChildProfile({ child, attendanceLoading, attendanceError, onRetryAttend
 
       {ledger && activeSection === "payment" && isCaretakerView &&
       <form className={`${styles.panel} ${styles.profileCard} ${styles.profileForm}`} onSubmit={handlePayment}>
-        <div className={styles.sectionHeading}><div><h2>Make a Payment</h2>
-        <p>Use 4242 4242 4242 4242 for an approved demo payment or 4000 0000 0000 0002 for a decline.</p></div><strong>${remainingBalance.toFixed(2)} remaining</strong></div>
+        <div className={styles.sectionHeading}>
+          <h2>Make a Payment</h2>
+          <strong>${remainingBalance.toFixed(2)} remaining</strong>
+        </div>
         {ledger.availableCredit > 0 && <p>Available credit <strong>${ledger.availableCredit.toFixed(2)}</strong></p>}
         <div className={styles.formGrid}><label>Payment Due*<select name="paymentId" value={payment.paymentId} onChange={handlePaymentChange} onBlur={handlePaymentBlur} aria-invalid={paymentErrors.paymentId ? "true" : "false"}><option value="">Select an Open Due</option>{paymentHistory.filter((record) => Number(record.balanceToBePaid) > 0).map((record) => <option key={record.paymentId} value={record.paymentId}>{formatDateDisplay(record.dueOn)} — ${Number(record.balanceToBePaid).toFixed(2)} remaining</option>)}</select>{paymentErrors.paymentId && <span className={styles.fieldError}>{paymentErrors.paymentId}</span>}</label>
         <label>Amount to Pay*<input name="amountPaid" type="number" min="0.01" step="0.01" max={paymentHistory.find((record) => record.paymentId === payment.paymentId)?.balanceToBePaid || undefined} value={payment.amountPaid} onChange={handlePaymentChange} onBlur={handlePaymentBlur} placeholder="Enter any amount or pay in full" aria-invalid={paymentErrors.amountPaid ? "true" : "false"} />{paymentErrors.amountPaid && <span className={styles.fieldError}>{paymentErrors.amountPaid}</span>}<button type="button" onClick={() => { const selectedRecord = paymentHistory.find((record) => record.paymentId === payment.paymentId); if (selectedRecord) setPayment((current) => ({ ...current, amountPaid: Number(selectedRecord.balanceToBePaid).toFixed(2) })); }}>Pay full balance</button></label>

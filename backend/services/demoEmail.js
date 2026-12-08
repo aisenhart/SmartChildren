@@ -9,7 +9,7 @@ async function send(to, subject, text) {
   try {
     await transport.sendMail({ to: { address: to, name: '' }, subject, text });
   } catch {
-    throw Object.assign(new Error('The demo inbox is unavailable. Please try again.'), { status: 503 });
+    throw Object.assign(new Error('We couldn’t send the email. Please try again.'), { status: 503 });
   }
 }
 
