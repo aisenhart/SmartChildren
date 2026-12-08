@@ -456,8 +456,8 @@ grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   display: flex;
   justify-content: flex-end;
   gap: 12px;
-  margin-top: 24px;
 }
+
 
 .confirmApproveButton,
 .confirmRejectButton {
