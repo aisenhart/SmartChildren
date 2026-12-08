@@ -6,6 +6,7 @@ import PastAttendanceTable from "../../components/PastAttendanceTable";
 import PaymentReceipts from "../../components/PaymentReceipts";
 import { apiRequest } from "../../helpers/api";
 import { formatBillingDate } from "../../helpers/payments";
+import { usStateCodes } from "../../helpers/userContact";
 import ledgerStyles from "./StaffPaymentLedger.module.css";
 import styles from "../users/Users.module.css";
 
@@ -13,7 +14,17 @@ const NAME_PATTERN = /^(?=.*\p{L}.*\p{L})[\p{L}\p{M}]+(?:[ '-][\p{L}\p{M}]+)*$/u
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_PATTERN = /^(?:[1-9]\d{2}|\([1-9]\d{2}\))[ .-]?\d{3}[ .-]?\d{4}$/;
 const MONEY_PATTERN = /^\d+(\.\d{1,2})?$/;
-const emptyCaretaker = () => ({ firstName: "", lastName: "", email: "", phone: "", mailingAddress: "" });
+const emptyCaretaker = () => ({
+  firstName: "",
+  lastName: "",
+  email: "",
+  phone: "",
+  street: "",
+  unit: "",
+  city: "",
+  state: "",
+  zip: "",
+});
 
 function formatDateDisplay(value) {
   if (!value) return "—";
@@ -279,26 +290,54 @@ function ChildProfile({ child, attendanceLoading, attendanceError, onRetryAttend
     setCaretakerActionError("");
   }
 
+  function validateCaretakerField(field, value) {
+    const trimmedValue = value.trim();
+    if (!trimmedValue && field !== "unit") return "This field is required.";
+    if (!trimmedValue) return "";
+    if (["firstName", "lastName"].includes(field) && !validName(trimmedValue)) return nameMessage;
+    if (field === "email" && (trimmedValue.length > 254 || !EMAIL_PATTERN.test(trimmedValue))) {
+      return "Enter a valid email address.";
+    }
+    if (field === "phone" && !PHONE_PATTERN.test(trimmedValue)) {
+      return "Enter a 10-digit phone number, such as 469-555-0102.";
+    }
+    if (field === "street" &&
+      (!/\p{L}/u.test(trimmedValue) || !/\d/.test(trimmedValue) || trimmedValue.includes(",") ||
+        !/^[\p{L}\p{M}\d .#'/-]+$/u.test(trimmedValue))) {
+      return "Enter a street number and street name.";
+    }
+    if (field === "unit" && !/^[\p{L}\p{M}\d .#'-]+$/u.test(trimmedValue)) {
+      return "Enter a valid apartment or unit.";
+    }
+    if (field === "city" && (!/[\p{L}\p{M}]/u.test(trimmedValue) || !/^[\p{L}\p{M}\d .'-]+$/u.test(trimmedValue))) {
+      return "Enter a city name.";
+    }
+    if (field === "state" && !usStateCodes.includes(trimmedValue.toUpperCase())) {
+      return "Select a valid state.";
+    }
+    if (field === "zip" && !/^\d{5}(?:-\d{4})?$/.test(trimmedValue)) {
+      return "Enter a 5-digit ZIP code or ZIP+4.";
+    }
+    return "";
+  }
+
+  function handleCaretakerBlur(event) {
+    const { name, value } = event.target;
+    setCaretakerErrors((current) => ({ ...current, [name]: validateCaretakerField(name, value) }));
+  }
+
   function handleAddCaretaker(event) {
     event.preventDefault();
-    const fields = ["firstName", "lastName", "email", "phone", "mailingAddress"];
-    const errors = {};
-    for (const field of fields) {
-      const value = caretakerForm[field].trim();
-      if (!value) {
-        errors[field] = "This field is required.";
-      } else if (["firstName", "lastName"].includes(field) && !validName(value)) {
-        errors[field] = nameMessage;
-      } else if (field === "email" && (value.length > 254 || !EMAIL_PATTERN.test(value))) {
-        errors[field] = "Enter a valid email address.";
-      } else if (field === "phone" && !PHONE_PATTERN.test(value)) {
-        errors[field] = "Enter a 10-digit phone number, such as 469-555-0102.";
-      } else if (field === "mailingAddress" && value.length > 255) {
-        errors[field] = "Mailing address must be 255 characters or fewer.";
-      } else if (field === "mailingAddress" &&
-        (!/[\p{L}\p{M}]/u.test(value) || !/\d/.test(value) || !/^[\p{L}\p{M}\d .,#'/-]+$/u.test(value))) {
-        errors[field] = "Enter a valid mailing address with a street number and street name.";
-      }
+    const fields = ["firstName", "lastName", "email", "phone", "street", "unit", "city", "state", "zip"];
+    const errors = Object.fromEntries(fields.map((field) => [field, validateCaretakerField(field, caretakerForm[field])]));
+    const mailingAddress = [
+      caretakerForm.street.trim(),
+      caretakerForm.unit.trim(),
+      caretakerForm.city.trim(),
+      `${caretakerForm.state.trim().toUpperCase()} ${caretakerForm.zip.trim()}`,
+    ].filter(Boolean).join(", ");
+    if (!errors.street && mailingAddress.length > 255) {
+      errors.street = "The full mailing address must be 255 characters or fewer.";
     }
     if ([primaryCaretaker, ...additionalCaretakers].some((person) =>
       person.firstName?.toLowerCase() === caretakerForm.firstName.trim().toLowerCase() &&
@@ -307,9 +346,16 @@ function ChildProfile({ child, attendanceLoading, attendanceError, onRetryAttend
     }
     setCaretakerErrors(errors);
     if (Object.values(errors).some(Boolean)) return;
+    const caretaker = {
+      firstName: caretakerForm.firstName.trim(),
+      lastName: caretakerForm.lastName.trim(),
+      email: caretakerForm.email.trim(),
+      phone: caretakerForm.phone.trim(),
+      mailingAddress,
+    };
     setCaretakerConfirmation({
       type: "add",
-      caretaker: Object.fromEntries(Object.entries(caretakerForm).map(([key, value]) => [key, value.trim()])),
+      caretaker,
     });
   }
 
@@ -479,20 +525,55 @@ function ChildProfile({ child, attendanceLoading, attendanceError, onRetryAttend
           <h2>Add a Secondary Caretaker</h2>
           <p>This person does not need an account. Enter their contact details to authorize them for this child.</p>
           <div className={styles.caretakerFields}>
-            {[["firstName", "First name"], ["lastName", "Last name"], ["email", "Email"], ["phone", "Phone"], ["mailingAddress", "Mailing address"]].map(([name, label]) => (
+            {[["firstName", "First name"], ["lastName", "Last name"], ["email", "Email"], ["phone", "Phone"]].map(([name, label]) => (
               <label key={name}>{label}*
                 <input
                   name={name}
                   type={name === "email" ? "email" : name === "phone" ? "tel" : "text"}
-                  maxLength={name === "mailingAddress" ? 255 : ["firstName", "lastName"].includes(name) ? 50 : undefined}
+                  maxLength={["firstName", "lastName"].includes(name) ? 50 : undefined}
                   value={caretakerForm[name]}
                   onChange={updateCaretakerForm}
+                  onBlur={handleCaretakerBlur}
                   aria-invalid={Boolean(caretakerErrors[name])}
                   required
                 />
                 {caretakerErrors[name] && <span className={styles.fieldError}>{caretakerErrors[name]}</span>}
               </label>
             ))}
+            {[
+              ["street", "Street address or PO Box", "text", 100],
+              ["unit", "Apartment or unit", "text", 50],
+              ["city", "City", "text", 50],
+              ["zip", "ZIP code", "text", 10],
+            ].map(([name, label, type, maxLength]) => (
+              <label key={name}>{label}{name === "unit" ? " (optional)" : "*"}
+                <input
+                  name={name}
+                  type={type}
+                  maxLength={maxLength}
+                  value={caretakerForm[name]}
+                  onChange={updateCaretakerForm}
+                  onBlur={handleCaretakerBlur}
+                  aria-invalid={Boolean(caretakerErrors[name])}
+                  required={name !== "unit"}
+                />
+                {caretakerErrors[name] && <span className={styles.fieldError}>{caretakerErrors[name]}</span>}
+              </label>
+            ))}
+            <label>State*
+              <select
+                name="state"
+                value={caretakerForm.state}
+                onChange={updateCaretakerForm}
+                onBlur={handleCaretakerBlur}
+                aria-invalid={Boolean(caretakerErrors.state)}
+                required
+              >
+                <option value="">Select a state</option>
+                {usStateCodes.map((code) => <option key={code} value={code}>{code}</option>)}
+              </select>
+              {caretakerErrors.state && <span className={styles.fieldError}>{caretakerErrors.state}</span>}
+            </label>
           </div>
           {caretakerActionError && <p className={styles.fieldError} role="alert">{caretakerActionError}</p>}
           <button className={styles.saveButton} type="submit">Add Secondary Caretaker</button>
